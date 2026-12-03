@@ -192,6 +192,16 @@ strong { font-weight: 600; color: var(--ink9); }
 .tile { margin: 0; border-radius: 20px; overflow: hidden; background: #f0eee9; }
 .tile img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s var(--ease); }
 .tile:hover img { transform: scale(1.02); }
+/* decks: the slides drift past like a conveyor under the sky */
+.tile.decks { position: relative; container-type: size; }
+.tile.decks:hover img { transform: none; }
+.deck-run { position: absolute; left: 0; right: 0; top: 20.625cqh; height: 45.9375cqh; overflow: visible; }
+.deck-track { display: flex; width: max-content; height: 100%; animation: deckrun 36s linear infinite; }
+.tile.decks:hover .deck-track { animation-play-state: paused; }
+.deck-set { display: flex; gap: 6.875cqh; padding-right: 6.875cqh; height: 100%; }
+.deck-set img { width: auto; height: 100%; aspect-ratio: 269 / 147; object-fit: cover; border-radius: 3.4cqh; box-shadow: 0 4.5cqh 9cqh rgba(31,64,102,.22); }
+@keyframes deckrun { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .deck-track { animation: none; transform: translateX(-20%); } }
 
 /* ---------- off the clock ---------- */
 .off { position: relative; height: 614px; padding-top: 120px; }
