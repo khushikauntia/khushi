@@ -36,35 +36,29 @@
     addEventListener('scroll', onScroll, { passive: true }); onScroll();
   }
 
-  /* ---- work: heading stays, one project shows at a time as you scroll; right rail follows ---- */
-  const track = document.querySelector('.work-track');
-  if (track) {
-    const cards = [...track.querySelectorAll('.card')];
-    const rail = document.querySelector('.work-toc');
-    const dashes = rail ? [...rail.querySelectorAll('a')] : [];
+  /* ---- work: cards scroll normally; the right rail follows the card in view ---- */
+  const rail = document.querySelector('.work-toc');
+  if (rail) {
     const work = document.getElementById('work');
-    const pin = track.querySelector('.work-pin');
-    let cur = -1, ticking = false;
-    const range = () => track.offsetHeight - pin.offsetHeight;
-    const show = (i) => {
-      if (i === cur) return; cur = i;
-      cards.forEach((c, k) => { c.classList.toggle('is-active', k === i); c.classList.toggle('is-past', k < i); c.tabIndex = k === i ? 0 : -1; c.setAttribute('aria-hidden', k === i ? 'false' : 'true'); });
-      dashes.forEach((d, k) => d.classList.toggle('on', k === i));
-    };
+    const cards = [...document.querySelectorAll('.work-list .card')];
+    const dashes = [...rail.querySelectorAll('a')];
     const update = () => {
-      ticking = false;
-      const p = Math.min(0.9999, Math.max(0, -track.getBoundingClientRect().top / Math.max(1, range())));
-      show(Math.floor(p * cards.length));
-      if (rail && work) { const w = work.getBoundingClientRect(); rail.classList.toggle('show', w.top < innerHeight * 0.5 && w.bottom > innerHeight * 0.5); }
+      const mid = innerHeight / 2;
+      const w = work.getBoundingClientRect();
+      rail.classList.toggle('show', w.top < mid && w.bottom > mid);
+      let best = 0, bd = Infinity;
+      cards.forEach((c, i) => { const r = c.getBoundingClientRect(); const d = Math.abs(r.top + r.height / 2 - mid); if (d < bd) { bd = d; best = i; } });
+      dashes.forEach((d, k) => d.classList.toggle('on', k === best));
     };
-    const req = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
-    addEventListener('scroll', req, { passive: true }); addEventListener('resize', req); update();
-    const goTo = (i) => {
-      const top = track.getBoundingClientRect().top + scrollY + range() * (i + 0.5) / cards.length;
+    let ticking = false;
+    addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { ticking = false; update(); }); } }, { passive: true });
+    addEventListener('resize', update); update();
+    dashes.forEach((d, i) => d.addEventListener('click', (e) => {
+      e.preventDefault();
+      const c = cards[i]; if (!c) return;
+      const top = c.getBoundingClientRect().top + scrollY - Math.max(96, (innerHeight - c.offsetHeight) / 2);
       scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });
-    };
-    dashes.forEach((d, i) => d.addEventListener('click', (e) => { e.preventDefault(); goTo(i); }));
-    cards.forEach((c, i) => c.addEventListener('focus', () => { if (i !== cur) goTo(i); }));
+    }));
   }
 
   /* ---- wave breaks: keep still for reduced motion ---- */
@@ -94,10 +88,32 @@
     map.forEach((_, id) => { const s = document.getElementById(id); if (s) io.observe(s); });
   });
 
-  /* ---- accordions: opening one row closes the others in the same list ---- */
+  /* ---- accordions: rows glide open and shut; opening one closes the others ---- */
   document.querySelectorAll('.acc').forEach(acc => {
     const rows = [...acc.querySelectorAll('details')];
-    rows.forEach(d => d.addEventListener('toggle', () => { if (d.open) rows.forEach(o => { if (o !== d && o.open) o.open = false; }); }));
+    const dur = reduce ? 0 : 400;
+    const close = (d) => {
+      const w = d.querySelector('.acc-wrap');
+      d.classList.remove('is-open');
+      if (!w || !dur) { d.open = false; return; }
+      w.style.height = w.offsetHeight + 'px'; void w.offsetHeight;
+      w.style.height = '0px';
+      clearTimeout(d._t); d._t = setTimeout(() => { if (!d.classList.contains('is-open')) d.open = false; w.style.height = ''; }, dur);
+    };
+    const open = (d) => {
+      const w = d.querySelector('.acc-wrap');
+      clearTimeout(d._t); d.open = true; d.classList.add('is-open');
+      if (!w || !dur) return;
+      w.style.height = '0px'; void w.offsetHeight;
+      w.style.height = w.scrollHeight + 'px';
+      d._t = setTimeout(() => { w.style.height = ''; }, dur);
+    };
+    rows.forEach(d => d.querySelector('summary').addEventListener('click', (e) => {
+      e.preventDefault();
+      if (d.classList.contains('is-open')) return close(d);
+      rows.forEach(o => { if (o !== d && o.classList.contains('is-open')) close(o); });
+      open(d);
+    }));
   });
 
   /* ---- marquee: duplicate the strip so it loops ---- */
