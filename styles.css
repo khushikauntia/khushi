@@ -75,15 +75,16 @@ strong { font-weight: 600; color: var(--ink9); }
 
 /* ---------- home hero (Figma: cover 1440 × 824, measured from the 200px column edge) ---------- */
 .hero { position: relative; height: 640px; }
-.hero-figure { position: absolute; left: max(-20px, calc(576px - 50vw)); top: 24px; width: 410px; }
+.hero-figure { position: absolute; left: calc(max(-20px, calc(576px - 50vw)) - 21px); top: 24px; width: 431px; }
 .hero-figure img { width: 100%; height: auto; display: block; }
 .hero-figure .ch-b { position: absolute; left: 0; top: 0; opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
-  .hero-figure .ch-a { animation: poseA 3.2s ease-in-out infinite; }
-  .hero-figure .ch-b { animation: poseB 3.2s ease-in-out infinite; }
+  .hero-figure .ch-a { animation: stand 1.8s ease-in-out infinite; }
+  .hero-figure .ch-b { animation: step 1.8s ease-in-out infinite; }
 }
-@keyframes poseA { 0%, 40% { opacity: 1; } 50%, 90% { opacity: 0; } 100% { opacity: 1; } }
-@keyframes poseB { 0%, 40% { opacity: 0; } 50%, 90% { opacity: 1; } 100% { opacity: 0; } }
+/* pose A stays put underneath; pose B (the step) fades over it, so only the legs change */
+@keyframes step { 0%, 42% { opacity: 0; } 48%, 94% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes stand { 0%, 46% { opacity: 1; } 52%, 88% { opacity: 0; } 94%, 100% { opacity: 1; } }
 /* comment: blue hand-lettered chat bubbles */
 .comment { position: absolute; left: 724px; top: 72px; display: grid; justify-items: end; gap: 10px; }
 .comment .bub { position: relative; margin: 0; padding: 6px 18px 7px; background: #4a8ff0; color: #fff; border-radius: 22px; font-family: var(--hand); font-size: 30px; line-height: 32px; letter-spacing: .05em; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
