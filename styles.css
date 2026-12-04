@@ -93,9 +93,9 @@ strong { font-weight: 600; color: var(--ink9); }
 @keyframes bob { 50% { transform: translateY(-4px); } }
 .hero-copy { position: absolute; left: 426px; top: 156px; width: 624px; }
 .hero h1 { font-size: 48px; line-height: 52px; font-weight: 600; letter-spacing: -0.03em; color: var(--ink9); margin: 0 0 48px; }
-.tagline { font-size: 28px; line-height: 44px; font-weight: 500; letter-spacing: -0.025em; color: var(--ink5); margin: -4px 0 24px; height: 212px; }
-.tagline .emo { display: inline-block; width: 68px; height: 60px; vertical-align: middle; margin: 4px 2px 4px 0; filter: drop-shadow(0 .5px 1px rgba(0,0,0,.12)); }
-.tagline .emo-book { width: 60px; height: 48px; margin: 8px 4px 8px 0; }
+.tagline { font-size: 28px; line-height: 44px; font-weight: 500; letter-spacing: -0.025em; color: var(--ink5); margin: -4px 0 24px; }
+.tagline .emo { display: inline-block; width: auto; height: 1.25em; vertical-align: -0.28em; margin: 0 .06em 0 0; filter: drop-shadow(0 .5px 1px rgba(0,0,0,.12)); }
+.tagline .emo-book { height: 1.05em; vertical-align: -0.18em; margin-right: .12em; }
 .tagline .wsq { display: inline-flex; gap: 4px; vertical-align: -3px; margin-inline: 2px; }
 .tagline .wsq i { width: 22px; height: 22px; border-radius: 4px; background: #2fc97a; display: block; }
 .tagline .wsq i:nth-child(2) { background: #ffc93c; }
@@ -416,8 +416,6 @@ strong { font-weight: 600; color: var(--ink9); }
   .hero-copy { grid-column: 2; grid-row: 2; padding-bottom: 24px; }
   .hero h1 { font-size: 40px; line-height: 44px; margin-bottom: 32px; }
   .tagline { height: auto; margin: 0 0 24px; font-size: 24px; line-height: 40px; }
-  .tagline .emo { width: 56px; height: 50px; }
-  .tagline .emo-book { width: 50px; height: 40px; }
   .tagline .wsq i { width: 18px; height: 18px; }
   .caret { height: 26px; }
   .nowat { font-size: 16px; line-height: 24px; }
@@ -485,8 +483,6 @@ strong { font-weight: 600; color: var(--ink9); }
   .hero-copy { grid-column: 1 / -1; grid-row: 2; padding: 32px 0 0; align-self: auto; }
   .hero h1 { font-size: 36px; line-height: 40px; margin-bottom: 24px; }
   .tagline { font-size: 20px; line-height: 34px; margin-bottom: 20px; }
-  .tagline .emo { width: 44px; height: 38px; margin: 2px 2px 2px 0; }
-  .tagline .emo-book { width: 40px; height: 32px; margin: 4px 4px 4px 0; }
   .tagline .wsq { gap: 3px; } .tagline .wsq i { width: 15px; height: 15px; border-radius: 3px; }
   .caret { height: 22px; width: 2px; }
   .nowat { font-size: 15px; line-height: 24px; column-gap: 6px; }
@@ -624,3 +620,48 @@ strong { font-weight: 600; color: var(--ink9); }
 .tagline .pending { display: none !important; }
 .w-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
 .w-board { cursor: text; }
+
+/* dots fade out behind text so grey copy keeps its contrast */
+.hero-copy, .section-head, .about-copy, .play-note, .off-note { isolation: isolate; }
+.section-head, .about-copy { position: relative; }
+.hero-copy::before, .section-head::before, .about-copy::before {
+  content: ""; position: absolute; inset: -32px -48px; z-index: -1; background: var(--white); pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 48px, #000 calc(100% - 48px), transparent), linear-gradient(transparent, #000 32px, #000 calc(100% - 32px), transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent, #000 48px, #000 calc(100% - 48px), transparent), linear-gradient(transparent, #000 32px, #000 calc(100% - 32px), transparent);
+  mask-composite: intersect;
+}
+
+/* motion only plays while it is on screen */
+.still, .still * { animation-play-state: paused !important; }
+
+/* recipes: the three survey answers that shaped the design */
+.findings { display: grid; gap: 24px; }
+.findings .f-head { margin: 0; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: .04em; text-transform: uppercase; color: var(--ink5); }
+.f-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.finding { display: grid; align-content: start; gap: 12px; padding: 24px; border: 1px solid var(--ink2); border-radius: 16px; background: var(--white); }
+.finding p { margin: 0; }
+.f-num { font-size: 32px; line-height: 40px; font-weight: 500; letter-spacing: -0.02em; color: var(--ink9); }
+.f-q { font-size: 16px; line-height: 24px; color: var(--ink5); }
+.f-so { padding-top: 12px; border-top: 1px dashed var(--ink2); font-size: 16px; line-height: 24px; color: var(--ink9); }
+.f-so span { display: block; margin-bottom: 4px; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: .04em; text-transform: uppercase; color: var(--note); }
+.findings .f-foot { margin: 0; font-size: 14px; line-height: 20px; color: var(--ink5); }
+@media (max-width: 900px) { .f-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; } .finding { padding: 20px; } .f-num { font-size: 28px; line-height: 36px; } }
+
+/* phone: a smaller Wordle so it doesn't outweigh the story */
+@media (max-width: 720px) {
+  .w-board, .w-msg { width: 248px; max-width: 100%; justify-self: center; }
+  .w-tile { font-size: 20px; line-height: 28px; }
+  .w-row, .w-board { gap: 5px; }
+  .w-key { height: 40px; }
+  .wordle { gap: 20px; }
+}
+@media (max-width: 1100px) { .hero-copy { position: relative; left: auto; top: auto; } }
+.comment { z-index: 2; }
+@media (max-width: 1100px) {
+  .hero-copy::before, .section-head::before, .about-copy::before {
+    inset: -24px -16px;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent), linear-gradient(transparent, #000 24px, #000 calc(100% - 24px), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent), linear-gradient(transparent, #000 24px, #000 calc(100% - 24px), transparent);
+  }
+}

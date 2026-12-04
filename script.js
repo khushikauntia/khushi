@@ -1,34 +1,6 @@
 (() => {
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* ---- hero: type the tagline like someone typing it ---- */
-  const tag = document.querySelector('[data-type]');
-  if (tag && !reduce) {
-    const caret = tag.querySelector('.caret');
-    tag.style.minHeight = tag.offsetHeight + 'px';            // hold the space so nothing below jumps
-    const nodes = [];
-    for (const n of [...tag.childNodes]) {
-      if (n === caret) continue;
-      if (n.nodeType === 3) { const span = document.createElement('span'); const text = n.textContent; n.replaceWith(span); nodes.push({ span, text }); }
-      else if (n.nodeType === 1) { n.classList.add("pending"); nodes.push({ el: n }); }
-    }
-    let i = 0, c = 0;
-    const place = (after) => after.after(caret);
-    caret.classList.add('typing');
-    const step = () => {
-      const item = nodes[i];
-      if (!item) { caret.classList.remove('typing'); return; }
-      if (item.el) { item.el.classList.remove("pending"); place(item.el); i++; return setTimeout(step, 220); }
-      if (c === 0) place(item.span);
-      c++; item.span.textContent = item.text.slice(0, c);
-      const ch = item.text[c - 1];
-      if (c >= item.text.length) { i++; c = 0; }
-      const base = 38 + Math.random() * 34;                 // uneven, like real keystrokes
-      setTimeout(step, ch === '.' || ch === '?' ? 320 : ch === ',' ? 200 : ch === ' ' ? base + 18 : base);
-    };
-    setTimeout(step, 600);
-  }
-
   /* ---- sticky header: nav stays where it is; the white bar and wave fade in once the page moves ---- */
   const head = document.querySelector('.site-head');
   if (head) {
@@ -61,8 +33,17 @@
     }));
   }
 
-  /* ---- wave breaks: keep still for reduced motion ---- */
-  if (reduce) document.querySelectorAll('.ripple svg').forEach(s => s.pauseAnimations && s.pauseAnimations());
+  /* ---- motion only plays while it's on screen (and never with reduced motion) ---- */
+  const movers = [...document.querySelectorAll('.hero-figure, .ripple, .tile.decks, .marquee')];
+  const setStill = (el, still) => {
+    el.classList.toggle('still', still);
+    el.querySelectorAll('svg').forEach(s => { if (s.pauseAnimations) still ? s.pauseAnimations() : s.unpauseAnimations(); });
+  };
+  movers.forEach(el => setStill(el, true));
+  if (!reduce && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver(es => es.forEach(e => setStill(e.target, !e.isIntersecting)), { rootMargin: '0px 0px -10% 0px' });
+    movers.forEach(el => io.observe(el));
+  }
 
   /* ---- résumé: print to PDF (A4 print styles in styles.css) ---- */
   document.querySelectorAll('[data-print]').forEach(b => b.addEventListener('click', () => window.print()));
