@@ -727,3 +727,14 @@ html { scroll-behavior: smooth; scroll-padding-top: 112px; }
   .hero h1 { font-size: 44px; line-height: 52px; margin-bottom: 32px; }
   .tagline { font-size: 19px; line-height: 31px; }
 }
+
+/* tagline: each word is typed first, then swaps to its picture (ramen → bowl, Wordle → squares, book → book) */
+.swap .sw-word { display: none; }
+.js-swap .swap .sw-word { display: inline; color: var(--ink9); }
+.js-swap .swap .sw-word.typing::after { content: ""; display: inline-block; width: 2px; height: 1em; margin-left: 1px; vertical-align: -0.12em; background: var(--note); animation: blink 1s steps(1) infinite; }
+.js-swap .swap > :not(.sw-word) { display: none; }
+.js-swap .swap.done .sw-word { display: none; }
+.js-swap .swap.done > :not(.sw-word) { display: inline-block; animation: popIn .45s var(--ease) both; }
+.js-swap .swap.done > .wsq { display: inline-flex; }
+@keyframes popIn { from { opacity: 0; transform: scale(.4) translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes blink { 50% { opacity: 0; } }

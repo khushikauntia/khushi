@@ -1,6 +1,28 @@
 (() => {
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  /* ---- tagline: type a word, then swap it for its picture, one after another ---- */
+  const swaps = [...document.querySelectorAll('.swap')];
+  if (swaps.length) {
+    if (reduce || !document.body.classList.contains('js-swap')) swaps.forEach(s => s.classList.add('done'));
+    else {
+      const wait = (ms) => new Promise(r => setTimeout(r, ms));
+      const run = async () => {
+        await wait(1400);
+        for (const s of swaps) {
+          const w = s.querySelector('.sw-word'); const word = w.textContent;
+          w.classList.add('typing');
+          await wait(500);
+          for (let i = word.length - 1; i >= 0; i--) { w.textContent = word.slice(0, i); await wait(55); }
+          w.classList.remove('typing'); w.textContent = word;
+          s.classList.add('done');
+          await wait(450);
+        }
+      };
+      run();
+    }
+  }
+
   /* ---- sticky header: nav stays where it is; the white bar and wave fade in once the page moves ---- */
   const head = document.querySelector('.site-head');
   if (head) {
