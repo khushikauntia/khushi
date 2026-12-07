@@ -94,11 +94,11 @@ strong { font-weight: 600; color: var(--ink9); }
 .hero-copy { position: absolute; left: 426px; top: 156px; width: 624px; }
 .hero h1 { font-size: 48px; line-height: 56px; font-weight: 600; letter-spacing: -0.03em; color: var(--ink5); margin: 0 0 32px; text-wrap: balance; }
 .hero h1 b { font-weight: 600; color: var(--ink9); }
-.tagline { font-size: 28px; line-height: 44px; font-weight: 500; letter-spacing: -0.025em; color: var(--ink5); margin: -4px 0 24px; }
+.tagline { font-size: 20px; line-height: 32px; font-weight: 400; letter-spacing: -0.01em; color: var(--ink7); margin: 0 0 24px; max-width: 520px; }
 .tagline .emo { display: inline-block; width: auto; height: 1.25em; vertical-align: -0.28em; margin: 0 .06em 0 0; filter: drop-shadow(0 .5px 1px rgba(0,0,0,.12)); }
 .tagline .emo-book { height: 1.05em; vertical-align: -0.18em; margin-right: .12em; }
-.tagline .wsq { display: inline-flex; gap: 4px; vertical-align: -3px; margin-inline: 2px; }
-.tagline .wsq i { width: 22px; height: 22px; border-radius: 4px; background: #2fc97a; display: block; }
+.tagline .wsq { display: inline-flex; gap: 3px; vertical-align: -2px; margin-inline: 2px; }
+.tagline .wsq i { width: 15px; height: 15px; border-radius: 3px; background: #2fc97a; display: block; }
 .tagline .wsq i:nth-child(2) { background: #ffc93c; }
 .caret { display: inline-block; width: 2px; height: 30px; border-radius: 2px; background: var(--link); vertical-align: middle; margin: 0 0 0 4px; animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
@@ -414,8 +414,7 @@ strong { font-weight: 600; color: var(--ink9); }
   .hero-copy { grid-row: 1 / span 2; align-self: start; padding-top: 152px; }
   .hero-copy { grid-column: 2; grid-row: 2; padding-bottom: 24px; }
   .hero h1 { font-size: 40px; line-height: 44px; margin-bottom: 32px; }
-  .tagline { height: auto; margin: 0 0 24px; font-size: 24px; line-height: 40px; }
-  .tagline .wsq i { width: 18px; height: 18px; }
+  .tagline { height: auto; margin: 0 0 24px; font-size: 18px; line-height: 30px; }
   .caret { height: 26px; }
   .nowat { font-size: 16px; line-height: 24px; }
 
@@ -481,8 +480,8 @@ strong { font-weight: 600; color: var(--ink9); }
   .comment .bub { font-size: 20px; line-height: 24px; padding: 5px 14px 6px; white-space: normal; }
   .hero-copy { grid-column: 1 / -1; grid-row: 2; padding: 32px 0 0; align-self: auto; }
   .hero h1 { font-size: 36px; line-height: 40px; margin-bottom: 24px; }
-  .tagline { font-size: 20px; line-height: 34px; margin-bottom: 20px; }
-  .tagline .wsq { gap: 3px; } .tagline .wsq i { width: 15px; height: 15px; border-radius: 3px; }
+  .tagline { font-size: 17px; line-height: 28px; margin-bottom: 20px; }
+  .tagline .wsq i { width: 13px; height: 13px; }
   .caret { height: 22px; width: 2px; }
   .nowat { font-size: 15px; line-height: 24px; column-gap: 6px; }
 
