@@ -691,16 +691,16 @@ html { scroll-behavior: smooth; scroll-padding-top: 112px; }
 /* visual play: tap a tile to see it full screen */
 .tile[data-lb] { cursor: zoom-in; }
 .tile[data-lb]:focus-visible { outline: 2px solid var(--note); outline-offset: 4px; }
-.lb { width: min(1200px, calc(100vw - 32px)); max-width: none; max-height: calc(100vh - 32px); padding: 0; border: 0; border-radius: 20px; background: #fff; box-shadow: 0 24px 80px rgba(0,0,0,.28); overflow: hidden; }
-.lb::backdrop { background: rgba(20,22,28,.72); backdrop-filter: blur(2px); }
-.lb-in { display: grid; gap: 12px; padding: 16px; max-height: calc(100vh - 32px); overflow: auto; }
-.lb-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 0 4px; }
-.lb-top p { margin: 0; font-size: 16px; line-height: 24px; font-weight: 500; }
-.lb-x { width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--ink1, #f2f2f2); font: inherit; font-size: 22px; line-height: 1; cursor: pointer; }
-.lb-x:hover { background: #e6e6e6; }
-.lb img { display: block; width: 100%; height: auto; border-radius: 12px; }
-.lb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; }
-.lb[open] { animation: lbIn .28s var(--ease); }
+.lbx { width: min(1200px, calc(100vw - 32px)); max-width: none; max-height: calc(100vh - 32px); padding: 0; border: 0; border-radius: 20px; background: #fff; box-shadow: 0 24px 80px rgba(0,0,0,.28); overflow: hidden; }
+.lbx::backdrop { background: rgba(20,22,28,.72); backdrop-filter: blur(2px); }
+.lbx-in { display: grid; gap: 12px; padding: 16px; max-height: calc(100vh - 32px); overflow: auto; }
+.lbx-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 0 4px; }
+.lbx-top p { margin: 0; font-size: 16px; line-height: 24px; font-weight: 500; }
+.lbx-x { width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--ink1, #f2f2f2); font: inherit; font-size: 22px; line-height: 1; cursor: pointer; }
+.lbx-x:hover { background: #e6e6e6; }
+.lbx img { display: block; width: 100%; height: auto; border-radius: 12px; }
+.lbx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; }
+.lbx[open] { animation: lbIn .28s var(--ease); }
 @keyframes lbIn { from { opacity: 0; transform: translateY(8px) scale(.98); } }
 
 /* brand bits: the pixel squares on the tote light up one at a time */

@@ -48,15 +48,15 @@
   /* ---- visual play: open a tile full screen ---- */
   const tiles = document.querySelectorAll('.tile[data-lb]');
   if (tiles.length && window.HTMLDialogElement) {
-    const dlg = document.createElement('dialog'); dlg.className = 'lb';
-    dlg.innerHTML = '<div class="lb-in"><div class="lb-top"><p></p><button class="lb-x" type="button" aria-label="Close">×</button></div><div class="lb-body"></div></div>';
+    const dlg = document.createElement('dialog'); dlg.className = 'lbx';
+    dlg.innerHTML = '<div class="lbx-in"><div class="lbx-top"><p></p><button class="lbx-x" type="button" aria-label="Close">×</button></div><div class="lbx-body"></div></div>';
     document.body.append(dlg);
-    const body = dlg.querySelector('.lb-body'), title = dlg.querySelector('.lb-top p');
+    const body = dlg.querySelector('.lbx-body'), title = dlg.querySelector('.lbx-top p');
     let opener = null;
     const open = (t) => {
       opener = t; title.textContent = t.dataset.lb; body.innerHTML = '';
       if (t.dataset.lbSet === 'deck') {
-        const g = document.createElement('div'); g.className = 'lb-grid';
+        const g = document.createElement('div'); g.className = 'lbx-grid';
         for (let i = 1; i <= 7; i++) { const im = new Image(); im.src = `assets/deck-${i}.webp`; im.alt = `Deck slide ${i}`; g.append(im); }
         body.append(g);
       } else {
@@ -68,7 +68,7 @@
       t.addEventListener('click', () => open(t));
       t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(t); } });
     });
-    dlg.querySelector('.lb-x').addEventListener('click', () => dlg.close());
+    dlg.querySelector('.lbx-x').addEventListener('click', () => dlg.close());
     dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
     dlg.addEventListener('close', () => opener && opener.focus({ preventScroll: true }));
   }
@@ -91,6 +91,39 @@
     };
     requestAnimationFrame(tick);
   }
+
+  /* ---- in-page jumps (e.g. "Jump to the final screens"): land exactly, even while images are still loading ---- */
+  document.querySelectorAll('a[href^="#c"]').forEach(a => a.addEventListener('click', (e) => {
+    const t = document.getElementById(a.getAttribute('href').slice(1)); if (!t) return;
+    e.preventDefault();
+    const off = () => (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) + 104;   // leave the wave divider above the chapter in view
+    const go = (behavior) => scrollTo({ top: t.getBoundingClientRect().top + scrollY - off(), behavior });
+    // load every image above the target first, so nothing shifts the page mid-scroll
+    const imgs = [...document.querySelectorAll('img[loading="lazy"]')].filter(i => i.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING);
+    imgs.forEach(i => { i.loading = 'eager'; });
+    go(reduce ? 'instant' : 'smooth');
+    let n = 0; const fix = () => { if (Math.abs(t.getBoundingClientRect().top - off()) > 4) go('instant'); if (++n < 6) setTimeout(fix, 400); };
+    setTimeout(fix, 700);
+    document.querySelectorAll('.toc a').forEach(l => l.classList.toggle('on', l.getAttribute('href') === a.getAttribute('href')));
+    history.replaceState(null, '', a.getAttribute('href'));
+  }));
+
+  /* ---- coming back from a case study returns you to where you were, not the top ---- */
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  const KEY = 'scroll:' + location.pathname;
+  const save = () => { try { sessionStorage.setItem(KEY, String(scrollY)); } catch (e) {} };
+  addEventListener('pagehide', save);
+  document.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('a[href]'); if (a && !a.getAttribute('href').startsWith('#')) save(); }, true);
+  const nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+  const restore = () => {
+    let y = null; try { y = sessionStorage.getItem(KEY); } catch (e) {}
+    if (y === null) return;
+    const target = +y; let n = 0;
+    const step = () => { scrollTo({ top: target, behavior: 'instant' }); if (Math.abs(scrollY - target) > 2 && ++n < 20) setTimeout(step, 100); };
+    step();
+  };
+  if (nav && (nav.type === 'back_forward' || nav.type === 'reload') && !location.hash) restore();
+  addEventListener('pageshow', (e) => { if (e.persisted && !location.hash) restore(); });
 
   /* ---- résumé: print to PDF (A4 print styles in styles.css) ---- */
   document.querySelectorAll('[data-print]').forEach(b => b.addEventListener('click', () => window.print()));
