@@ -86,12 +86,12 @@ strong { font-weight: 600; color: var(--ink9); }
 @keyframes step { 0%, 44% { opacity: 0; } 50%, 94% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes stand { 0%, 47% { opacity: 1; } 53%, 91% { opacity: 0; } 97%, 100% { opacity: 1; } }
 /* comment: blue hand-lettered chat bubbles */
-.comment { position: absolute; left: 724px; top: 52px; display: grid; justify-items: start; gap: 10px; }
+.comment { position: absolute; left: 724px; top: 92px; display: grid; justify-items: start; gap: 10px; }
 .comment .bub { position: relative; margin: 0; padding: 6px 18px 7px; background: #4a8ff0; color: #fff; border-radius: 22px; font-family: var(--hand); font-size: 30px; line-height: 32px; letter-spacing: .05em; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
 .comment .bub::after { content: ""; position: absolute; left: -5px; bottom: 0; width: 18px; height: 16px; background: #4a8ff0; clip-path: polygon(100% 0, 100% 100%, 0 100%); border-bottom-left-radius: 4px; }
 .comment .bub.sm { padding: 4px 14px 5px; letter-spacing: 0; }
 @keyframes bob { 50% { transform: translateY(-4px); } }
-.hero-copy { position: absolute; left: 426px; top: 156px; width: 624px; }
+.hero-copy { position: absolute; left: 426px; top: 196px; width: 624px; }
 .hero h1 { font-size: 48px; line-height: 56px; font-weight: 600; letter-spacing: -0.03em; color: var(--ink5); margin: 0 0 32px; text-wrap: balance; }
 .hero h1 b { font-weight: 600; color: var(--ink9); }
 .tagline { font-size: 20px; line-height: 32px; font-weight: 400; letter-spacing: -0.01em; color: var(--ink7); margin: 0 0 24px; max-width: 520px; }
