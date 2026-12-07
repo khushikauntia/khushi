@@ -671,3 +671,46 @@ strong { font-weight: 600; color: var(--ink9); }
     mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent), linear-gradient(transparent, #000 24px, #000 calc(100% - 24px), transparent);
   }
 }
+
+/* case header: reading time + a shortcut to the final work */
+.cs-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 16px 0 0; font-size: 14px; line-height: 20px; color: var(--ink5); }
+.cs-meta a { color: var(--note); text-decoration: none; font-weight: 500; border-bottom: 1px solid currentColor; padding-bottom: 1px; }
+.cs-meta a:hover { border-bottom-color: transparent; }
+.cs-meta > span::after { content: ""; display: inline-block; width: 4px; height: 4px; border-radius: 50%; background: var(--ink2); margin-left: 16px; vertical-align: middle; }
+html { scroll-behavior: smooth; scroll-padding-top: 112px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* nav: show which page you are on */
+.nav-stickers a.is-current::after { content: ""; position: absolute; left: 50%; bottom: -10px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--note); }
+/* phone: once you scroll, the sticker nav shrinks to a slim bar */
+@media (max-width: 720px) {
+  .site-head.stuck .nav { padding-top: 6px; padding-bottom: 4px; }
+  .site-head.stuck .nav-stickers { width: 220px; }
+}
+
+/* visual play: tap a tile to see it full screen */
+.tile[data-lb] { cursor: zoom-in; }
+.tile[data-lb]:focus-visible { outline: 2px solid var(--note); outline-offset: 4px; }
+.lb { width: min(1200px, calc(100vw - 32px)); max-width: none; max-height: calc(100vh - 32px); padding: 0; border: 0; border-radius: 20px; background: #fff; box-shadow: 0 24px 80px rgba(0,0,0,.28); overflow: hidden; }
+.lb::backdrop { background: rgba(20,22,28,.72); backdrop-filter: blur(2px); }
+.lb-in { display: grid; gap: 12px; padding: 16px; max-height: calc(100vh - 32px); overflow: auto; }
+.lb-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 0 4px; }
+.lb-top p { margin: 0; font-size: 16px; line-height: 24px; font-weight: 500; }
+.lb-x { width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--ink1, #f2f2f2); font: inherit; font-size: 22px; line-height: 1; cursor: pointer; }
+.lb-x:hover { background: #e6e6e6; }
+.lb img { display: block; width: 100%; height: auto; border-radius: 12px; }
+.lb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; }
+.lb[open] { animation: lbIn .28s var(--ease); }
+@keyframes lbIn { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+
+/* brand bits: the pixel squares on the tote light up one at a time */
+.tile.brand { position: relative; container-type: size; }
+/* same box as the photo under object-fit: cover, so the squares stay on the tote at any card shape */
+.twinkle { position: absolute; left: 50%; top: 50%; width: max(100cqw, 125cqh); height: max(100cqh, 80cqw); translate: -50% -50%; pointer-events: none; transition: scale .6s var(--ease); }
+.tile.brand:hover .twinkle { scale: 1.02; }
+.tw { position: absolute; background: #fff; opacity: 0; border-radius: 1px; animation: twinkle 12s ease-in-out infinite; }
+@keyframes twinkle { 0%, 100% { opacity: 0; } 3% { opacity: .55; } 7% { opacity: 0; } }
+
+/* decks: the slide passing the middle grows a touch */
+.deck-set img { transition: box-shadow .2s linear; will-change: transform; }
+@media (prefers-reduced-motion: reduce) { .tw { animation: none; } }

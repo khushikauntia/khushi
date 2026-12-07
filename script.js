@@ -45,6 +45,53 @@
     movers.forEach(el => io.observe(el));
   }
 
+  /* ---- visual play: open a tile full screen ---- */
+  const tiles = document.querySelectorAll('.tile[data-lb]');
+  if (tiles.length && window.HTMLDialogElement) {
+    const dlg = document.createElement('dialog'); dlg.className = 'lb';
+    dlg.innerHTML = '<div class="lb-in"><div class="lb-top"><p></p><button class="lb-x" type="button" aria-label="Close">×</button></div><div class="lb-body"></div></div>';
+    document.body.append(dlg);
+    const body = dlg.querySelector('.lb-body'), title = dlg.querySelector('.lb-top p');
+    let opener = null;
+    const open = (t) => {
+      opener = t; title.textContent = t.dataset.lb; body.innerHTML = '';
+      if (t.dataset.lbSet === 'deck') {
+        const g = document.createElement('div'); g.className = 'lb-grid';
+        for (let i = 1; i <= 7; i++) { const im = new Image(); im.src = `assets/deck-${i}.webp`; im.alt = `Deck slide ${i}`; g.append(im); }
+        body.append(g);
+      } else {
+        const src = t.querySelector('img'); const im = new Image(); im.src = src.currentSrc || src.src; im.alt = src.alt; body.append(im);
+      }
+      dlg.showModal();
+    };
+    tiles.forEach(t => {
+      t.addEventListener('click', () => open(t));
+      t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(t); } });
+    });
+    dlg.querySelector('.lb-x').addEventListener('click', () => dlg.close());
+    dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener('close', () => opener && opener.focus({ preventScroll: true }));
+  }
+
+  /* ---- decks: whichever slide passes the middle grows ~3% with a deeper shadow ---- */
+  const deckTile = document.querySelector('.tile.decks');
+  if (deckTile && !reduce) {
+    const slides = [...deckTile.querySelectorAll('.deck-set img')];
+    const tick = () => {
+      if (!deckTile.classList.contains('still')) {
+        const r = deckTile.getBoundingClientRect(), mid = r.left + r.width / 2;
+        slides.forEach(s => {
+          const b = s.getBoundingClientRect(); const d = Math.abs(b.left + b.width / 2 - mid);
+          const k = Math.max(0, 1 - d / (b.width * 0.9)); const e = k * k * (3 - 2 * k);
+          s.style.transform = `scale(${1 + 0.03 * e})`;
+          s.style.boxShadow = `0 ${4.5 + 2.5 * e}cqh ${9 + 5 * e}cqh rgba(31,64,102,${0.22 + 0.12 * e})`;
+        });
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+
   /* ---- résumé: print to PDF (A4 print styles in styles.css) ---- */
   document.querySelectorAll('[data-print]').forEach(b => b.addEventListener('click', () => window.print()));
 
