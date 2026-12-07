@@ -718,11 +718,12 @@ html { scroll-behavior: smooth; scroll-padding-top: 112px; }
 @media (min-width: 1101px) and (max-width: 1320px) {
   .fav { display: none; }
   .nav { margin-right: 0; }
-  .hero { height: auto; display: grid; grid-template-columns: 340px minmax(0, 1fr); column-gap: 48px; align-items: end; padding-top: 24px; }
+  /* copy starts 426px into the 1040 grid, the same column as the full desktop layout */
+  .hero { height: auto; display: grid; grid-template-columns: 340px minmax(0, 1fr); column-gap: 86px; align-items: end; padding-top: 24px; }
   .hero-figure, .hero-copy { position: static; width: auto; left: auto; top: auto; }
   .hero-figure { position: relative; grid-column: 1; grid-row: 1 / span 2; margin: 0; align-self: start; padding-top: 16px; }
   .hero-figure img { width: 100%; }
-  .comment { position: absolute; left: 340px; top: 40px; z-index: 2; }
+  .comment { position: absolute; left: 426px; top: 40px; z-index: 2; }
   .hero-copy { position: relative; grid-column: 2; grid-row: 2; align-self: start; padding-top: 168px; padding-bottom: 24px; }
   .hero h1 { font-size: 44px; line-height: 52px; margin-bottom: 32px; }
   .tagline { font-size: 19px; line-height: 31px; }
