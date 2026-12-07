@@ -56,7 +56,7 @@
   }
 
   /* ---- motion only plays while it's on screen (and never with reduced motion) ---- */
-  const movers = [...document.querySelectorAll('.hero-figure, .ripple, .tile.decks, .marquee')];
+  const movers = [...document.querySelectorAll('.hero-figure, .ripple, .tile.decks, .tile.landing, .tile.illos, .marquee')];
   const setStill = (el, still) => {
     el.classList.toggle('still', still);
     el.querySelectorAll('svg').forEach(s => { if (s.pauseAnimations) still ? s.pauseAnimations() : s.unpauseAnimations(); });
@@ -95,18 +95,53 @@
     dlg.addEventListener('close', () => opener && opener.focus({ preventScroll: true }));
   }
 
+  /* ---- landing pages: fit the 624×320 scene like object-fit: cover, then scroll each page slowly ---- */
+  const land = document.querySelector('.tile.land');
+  if (land) {
+    const stage = land.querySelector('.land-stage');
+    const fit = () => { const r = land.getBoundingClientRect(); if (r.width > 0 && r.height > 0) stage.style.setProperty('--k', Math.max(r.width / 624, r.height / 320)); };
+    fit(); if ('ResizeObserver' in window) new ResizeObserver(fit).observe(land); else addEventListener('resize', fit);
+    if (!reduce) {
+      const pages = [...land.querySelectorAll('.lp')].map(el => ({ img: el.querySelector('img'), lo: +el.dataset.min, hi: +el.dataset.max, y: 0, dir: -1, wait: 0 }));
+      let speed = 0, target = 18, last = performance.now();
+      land.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') target = 70; });
+      land.addEventListener('pointerleave', () => { target = 18; });
+      const step = (now) => {
+        const dt = Math.min(0.05, (now - last) / 1000); last = now;
+        if (!land.classList.contains('still')) {
+          speed += (target - speed) * Math.min(1, dt * 4);
+          pages.forEach(p => {
+            if (p.wait > 0) { p.wait -= dt; return; }
+            p.y += p.dir * speed * dt;
+            if (p.y <= p.lo) { p.y = p.lo; p.dir = 1; p.wait = 1.2; }      // reached the footer: pause, then head back up
+            if (p.y >= p.hi) { p.y = p.hi; p.dir = -1; p.wait = 1.2; }
+            p.img.style.transform = `translateY(${p.y.toFixed(1)}px)`;
+          });
+        }
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
+  }
+
   /* ---- decks: whichever slide passes the middle grows ~3% with a deeper shadow ---- */
   const deckTile = document.querySelector('.tile.decks');
   if (deckTile && !reduce) {
     const slides = [...deckTile.querySelectorAll('.deck-set img')];
+    // hover: the track pauses and the middle slide eases up to ~12% bigger
+    let hov = 0, hovTo = 0;
+    deckTile.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') hovTo = 1; });
+    deckTile.addEventListener('pointerleave', () => { hovTo = 0; });
     const tick = () => {
+      hov += (hovTo - hov) * 0.12;
       if (!deckTile.classList.contains('still')) {
         const r = deckTile.getBoundingClientRect(), mid = r.left + r.width / 2;
         slides.forEach(s => {
           const b = s.getBoundingClientRect(); const d = Math.abs(b.left + b.width / 2 - mid);
           const k = Math.max(0, 1 - d / (b.width * 0.9)); const e = k * k * (3 - 2 * k);
-          s.style.transform = `scale(${1 + 0.03 * e})`;
-          s.style.boxShadow = `0 ${4.5 + 2.5 * e}cqh ${9 + 5 * e}cqh rgba(31,64,102,${0.22 + 0.12 * e})`;
+          s.style.transform = `scale(${1 + (0.03 + 0.09 * hov) * e})`;
+          s.style.zIndex = e > 0.5 ? 2 : 1; s.style.position = 'relative';
+          s.style.boxShadow = `0 ${4.5 + 2.5 * e}cqh ${9 + 5 * e}cqh rgba(31,64,102,${0.22 + (0.12 + 0.08 * hov) * e})`;
         });
       }
       requestAnimationFrame(tick);
