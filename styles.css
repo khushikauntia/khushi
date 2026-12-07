@@ -615,6 +615,12 @@ strong { font-weight: 600; color: var(--ink9); }
   .sheet .intro { font-size: 12px; line-height: 17px; }
   .side-list, .skill b, .skill p { font-size: 10.5px; line-height: 15px; }
   .r-sec > h2 { font-size: 10px; }
+  /* always exactly one A4 page, without the sign-off */
+  .sign { display: none !important; }
+  html, body { height: auto !important; margin: 0 !important; padding: 0 !important; }
+  main, .gutter, .wrap { margin: 0 !important; padding: 0 !important; }
+  .sheet { height: 296mm; min-height: 0; max-height: 296mm; overflow: hidden; break-inside: avoid; page-break-inside: avoid; break-after: avoid; margin: 0 !important; }
+  body > *:not(main):not(.sheet) { display: none !important; }
 }
 .caret.typing { animation: none; }
 .tagline .pending { display: none !important; }
