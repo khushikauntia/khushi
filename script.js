@@ -309,3 +309,19 @@ document.querySelectorAll('.scrollwin').forEach(w => {
   const set = () => { w.scrollTop = img.offsetHeight * f; };
   if (img.complete && img.naturalWidth) set(); else img.addEventListener('load', set, { once: true });
 });
+
+/* full-bleed preview: as it comes into view it widens to the whole window and the page dims to its dark; reverses on the way out */
+document.querySelectorAll('.bleed').forEach(el => {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let on = false;
+  const tick = () => {
+    const r = el.getBoundingClientRect(), vh = innerHeight;
+    const enter = (vh - r.top) / (vh * 0.7), leave = r.bottom / (vh * 0.7);
+    const p = Math.max(0, Math.min(1, enter, leave));
+    const e = p * p * (3 - 2 * p);
+    el.style.setProperty('--p', e.toFixed(4));
+    on = false;
+  };
+  addEventListener('scroll', () => { if (!on) { on = true; requestAnimationFrame(tick); } }, { passive: true });
+  addEventListener('resize', tick); tick();
+});

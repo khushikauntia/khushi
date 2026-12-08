@@ -781,3 +781,10 @@ html { scroll-behavior: smooth; scroll-padding-top: 112px; }
 .scrollwin img { display: block; width: 100%; height: auto; }
 .scrollwin:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 @media (max-width: 720px) { .scrollwin { height: 70vh; border-radius: 10px; } }
+
+/* full-bleed design preview: grows from the column to the full window while the page fades to the design's dark */
+.bleed { --p: 0; position: relative; width: 100vw; margin-left: calc(50% - 50vw); }
+.bleed-bg { position: fixed; inset: 0; background: #1c1c1c; opacity: var(--p); pointer-events: none; z-index: 1; }
+.bleed-in { position: relative; z-index: 2; width: calc(min(1040px, 100vw - 2 * var(--gut, 16px)) + (100vw - min(1040px, 100vw - 2 * var(--gut, 16px))) * var(--p)); margin: 0 auto; border-radius: calc(12px * (1 - var(--p))); overflow: hidden; background: #1c1c1c; }
+.bleed-in img { display: block; width: 100%; height: auto; }
+@media (prefers-reduced-motion: reduce) { .bleed { --p: 1 !important; } .bleed-bg { display: none; } }
