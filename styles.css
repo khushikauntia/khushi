@@ -772,3 +772,12 @@ html { scroll-behavior: smooth; scroll-padding-top: 112px; }
 @keyframes ctaShine { 0%, 55% { transform: translateX(-120%) skewX(-18deg); } 85%, 100% { transform: translateX(420%) skewX(-18deg); } }
 .tile.landing.still .live-dot::after, .tile.landing.still .live-cta::after { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .live-dot::after, .live-cta::after { animation: none; opacity: 0; } }
+
+/* unlisted case studies */
+.theme-meditation { --accent: #7c52c4; }
+.theme-hackstory  { --accent: #5b3dbc; }
+.needtag { margin: 0; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--accent); }
+.scrollwin { height: 1000px; max-height: 80vh; overflow-y: auto; border: 1px solid #e6e6e6; border-radius: 12px; background: #1c1c1c; overscroll-behavior: contain; scrollbar-width: thin; }
+.scrollwin img { display: block; width: 100%; height: auto; }
+.scrollwin:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (max-width: 720px) { .scrollwin { height: 70vh; border-radius: 10px; } }

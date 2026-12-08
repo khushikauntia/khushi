@@ -302,3 +302,10 @@
     draw();
   }
 })();
+
+/* scroll windows (full-page previews): start just below the part already shown above */
+document.querySelectorAll('.scrollwin').forEach(w => {
+  const img = w.querySelector('img'); const f = +w.dataset.start || 0;
+  const set = () => { w.scrollTop = img.offsetHeight * f; };
+  if (img.complete && img.naturalWidth) set(); else img.addEventListener('load', set, { once: true });
+});
