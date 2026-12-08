@@ -165,7 +165,7 @@
     history.replaceState(null, '', a.getAttribute('href'));
   }));
 
-  /* ---- coming back from a case study returns you to where you were, not the top ---- */
+  /* ---- going Back returns you to where you were; a reload starts at the top ---- */
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   const KEY = 'scroll:' + location.pathname;
   const save = () => { try { sessionStorage.setItem(KEY, String(scrollY)); } catch (e) {} };
@@ -179,7 +179,14 @@
     const step = () => { scrollTo({ top: target, behavior: 'instant' }); if (Math.abs(scrollY - target) > 2 && ++n < 20) setTimeout(step, 100); };
     step();
   };
-  if (nav && (nav.type === 'back_forward' || nav.type === 'reload') && !location.hash) restore();
+  if (nav && nav.type === 'back_forward' && !location.hash) restore();
+  /* a reload always starts at the top of the page */
+  if (nav && nav.type === 'reload') {
+    try { sessionStorage.removeItem(KEY); } catch (e) {}
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    scrollTo({ top: 0, behavior: 'instant' });
+    addEventListener('load', () => scrollTo({ top: 0, behavior: 'instant' }));
+  }
   addEventListener('pageshow', (e) => { if (e.persisted && !location.hash) restore(); });
 
   /* ---- résumé: print to PDF (A4 print styles in styles.css) ---- */
