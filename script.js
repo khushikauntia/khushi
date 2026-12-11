@@ -7,20 +7,50 @@
     if (reduce || !document.body.classList.contains('js-swap')) swaps.forEach(s => s.classList.add('done'));
     else {
       const wait = (ms) => new Promise(r => setTimeout(r, ms));
+      let busy = false, again = false, visible = false;
       const run = async () => {
-        await wait(1400);
+        if (busy) { again = true; return; } busy = true; again = false;
+        swaps.forEach(s => s.classList.remove('done'));
+        await wait(900);
         for (const s of swaps) {
           const w = s.querySelector('.sw-word'); const word = w.textContent;
           w.classList.add('typing');
-          await wait(500);
-          for (let i = word.length - 1; i >= 0; i--) { w.textContent = word.slice(0, i); await wait(55); }
+          await wait(700);
+          for (let i = word.length - 1; i >= 0; i--) { w.textContent = word.slice(0, i); await wait(70); }
           w.classList.remove('typing'); w.textContent = word;
           s.classList.add('done');
-          await wait(450);
+          await wait(550);
         }
+        busy = false;
+        if (again && visible) run();
       };
-      run();
+      /* plays each time the line comes into view */
+      const line = swaps[0].closest('p') || swaps[0];
+      if ('IntersectionObserver' in window) {
+        /* plays once per page load, when the line is first on screen */
+        new IntersectionObserver((es, io) => es.forEach(e => {
+          if (e.isIntersecting) { io.disconnect(); run(); }
+        }), { threshold: 0.9 }).observe(line);
+      } else run();
     }
+  }
+
+  /* ---- cover: the character's feet line up with the last line of the intro ---- */
+  const fig = document.querySelector('.hero.has-intro .hero-figure');
+  const lastLine = document.querySelector('.hero.has-intro .intro p:last-of-type');
+  if (fig && lastLine) {
+    const FEET = 821 / 875; /* where the shoes end inside each pose image */
+    const place = () => {
+      const hero = fig.offsetParent || fig.parentElement;
+      if (innerWidth <= 1320) { fig.style.top = ''; hero.style.minHeight = ''; return; }
+      const hb = hero.getBoundingClientRect(); const lb = lastLine.getBoundingClientRect();
+      hero.style.minHeight = Math.round(lb.bottom - hb.top + 40) + 'px'; /* no empty band under the cover */
+      const figH = fig.getBoundingClientRect().height;
+      fig.style.top = Math.round(lb.bottom - hb.top - figH * FEET) + 'px';
+    };
+    place(); addEventListener('resize', place);
+    if (document.fonts) document.fonts.ready.then(place);
+    addEventListener('load', place);
   }
 
   /* ---- sticky header: nav stays where it is; the white bar and wave fade in once the page moves ---- */
@@ -332,3 +362,113 @@ document.querySelectorAll('.bleed').forEach(el => {
   addEventListener('scroll', () => { if (!on) { on = true; requestAnimationFrame(tick); } }, { passive: true });
   addEventListener('resize', tick); tick();
 });
+
+/* hero character: cycle through her poses, one per second */
+(() => {
+  const fig = document.querySelector('.hero-figure');
+  if (!fig || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const poses = [...fig.querySelectorAll('img')];
+  if (poses.length < 3) return;
+  fig.classList.add('cycle');
+  let i = 0; poses[0].classList.add('on');
+  setInterval(() => { poses[i].classList.remove('on'); i = (i + 1) % poses.length; poses[i].classList.add('on'); }, 1000);
+})();
+
+
+
+/* off the clock: each thing i love pops up big over the photos, then settles small in the left corner */
+(() => {
+  const sec = document.getElementById('off');
+  const chips = sec ? [...sec.querySelectorAll('.love')] : [];
+  if (!chips.length || matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+  document.body.classList.add('js-loves');
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const play = async () => {
+    const stage = (sec.querySelector('.marquee') || sec).getBoundingClientRect();
+    const cx = stage.left + stage.width / 2, cy = stage.top + stage.height / 2;
+    for (const c of chips) {
+      const r = c.getBoundingClientRect();
+      const dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
+      c.style.transition = 'none';
+      c.style.transform = `translate(${dx}px, ${dy + 16}px) scale(2.4)`;
+      c.style.opacity = '0';
+      c.offsetWidth;
+      c.style.transition = 'opacity .3s ease, transform .4s cubic-bezier(.2,.8,.2,1)';
+      c.style.opacity = '1';
+      c.style.transform = `translate(${dx}px, ${dy}px) scale(2.6) rotate(${(Math.random() * 6 - 3).toFixed(1)}deg)`;
+      await wait(900);
+      c.style.transition = 'transform .8s cubic-bezier(.65,0,.25,1)';
+      c.style.transform = 'none';
+      await wait(350);
+    }
+  };
+  new IntersectionObserver((es, io) => es.forEach(e => { if (e.isIntersecting) { io.disconnect(); play(); } }), { threshold: .45 }).observe(sec);
+})();
+
+/* off the clock: tick the weekend list one by one */
+(() => {
+  const note = document.querySelector('.wk-note');
+  if (!note || matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+  document.body.classList.add('js-weekend');
+  const items = [...note.querySelectorAll('.wk-list li')];
+  new IntersectionObserver((es, io) => es.forEach(e => {
+    if (!e.isIntersecting) return; io.disconnect();
+    items.forEach((li, i) => setTimeout(() => li.classList.add('done'), 500 + i * 650));
+  }), { threshold: .7 }).observe(note);
+})();
+
+/* about: timeline draws down, entries follow */
+(() => {
+  const tl = document.querySelector('.timeline');
+  if (!tl || matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+  document.body.classList.add('js-tl');
+  tl.querySelectorAll('li').forEach((li, i) => li.style.transitionDelay = (150 + i * 210) + 'ms');
+  new IntersectionObserver((es, io) => es.forEach(e => { if (e.isIntersecting) { tl.classList.add('on'); io.disconnect(); } }), { threshold: .2 }).observe(tl);
+})();
+
+/* about: the timeline opens a year when you hover, tap or tab to it (no autoplay) */
+(() => {
+  const tl = document.querySelector('.tlx'); if (!tl) return;
+  const cols = [...tl.querySelectorAll('.tx')];
+  const open = n => cols.forEach((c, k) => c.classList.toggle('on', k === n));
+  cols.forEach((c, k) => {
+    c.addEventListener('mouseenter', () => { if (matchMedia('(hover: hover)').matches) open(k); });
+    c.addEventListener('click', () => open(k));
+    c.addEventListener('focus', () => open(k));
+    c.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); cols[(k + 1) % cols.length].focus(); } if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); cols[(k - 1 + cols.length) % cols.length].focus(); } });
+  });
+})();
+
+/* cover: the wordle squares in "after hours" take you to the game */
+(() => {
+  const sq = document.querySelector('.swap[data-w="Wordle"]'), game = document.querySelector('.off-game');
+  if (!sq || !game) return;
+  sq.setAttribute('title', 'play my wordle');
+  sq.addEventListener('click', () => { if (!sq.classList.contains('done')) return; game.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => document.querySelector('.wordle')?.focus({ preventScroll: true }), 700); });
+})();
+
+
+
+/* visual play: one big in colour, the rest small and grey; the next one swaps in every few seconds */
+(() => {
+  const vp = document.querySelector('.vplay'); if (!vp) return;
+  const tiles = [...vp.querySelectorAll('.vt')], DUR = 3800;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let cur = 0, timer = null, hold = false;
+  const apply = n => {
+    tiles.forEach(t => t.classList.toggle('big', +t.dataset.i === n));
+    const big = tiles.find(t => +t.dataset.i === n);
+    vp.prepend(big);
+    tiles.filter(t => t !== big).sort((a, b) => ((+a.dataset.i - n + 4) % 4) - ((+b.dataset.i - n + 4) % 4)).forEach(t => vp.append(t));
+    const r = big.querySelector('.prg'); if (r) { r.style.animation = 'none'; r.offsetWidth; r.style.animation = ''; }
+  };
+  const set = n => { cur = n; if (document.startViewTransition && !still) document.startViewTransition(() => apply(n)); else apply(n); };
+  const run = () => { clearInterval(timer); if (still) return; vp.classList.add('run'); timer = setInterval(() => { if (!hold) set((cur + 1) % tiles.length); }, DUR); };
+  tiles.forEach(t => {
+    t.addEventListener('click', () => { if (+t.dataset.i !== cur) { set(+t.dataset.i); run(); } });
+    t.addEventListener('mouseenter', () => { if (t.classList.contains('big')) { hold = true; vp.classList.add('paused'); } });
+    t.addEventListener('mouseleave', () => { if (hold) { hold = false; vp.classList.remove('paused'); apply(cur); run(); } });
+  });
+  if ('IntersectionObserver' in window) new IntersectionObserver((es, io) => es.forEach(e => { if (e.isIntersecting) { io.disconnect(); run(); } }), { threshold: .35 }).observe(vp);
+  else run();
+})();
