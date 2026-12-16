@@ -629,3 +629,23 @@ document.querySelectorAll('.dktl .dk-ob').forEach(f => f.addEventListener('click
   const W = document.querySelector('.wordle'); if (!W) return;
   W.addEventListener('wscore', e => { if (e.detail.word !== 'RAMEN') return; const row = W.querySelectorAll('.w-row')[e.detail.row]; setTimeout(() => row && row.classList.add('won'), 1500); });
 })();
+
+/* camera roll: keeps drifting on its own; grab and drag (or flick) to push it along, it carries on with momentum */
+(() => {
+  const m = document.querySelector('.off .marquee'), t = m && m.querySelector('.marquee-track'); if (!t) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.documentElement.classList.add('js-drag');
+  let x = 0, v = 0, base = -0.35, down = false, lastX = 0, lastT = 0, hover = false, half = 0;
+  const measure = () => { half = t.scrollWidth / 2; }; measure(); addEventListener('resize', measure);
+  const loop = () => {
+    if (!down) { const target = hover ? 0 : base; v += (target - v) * 0.04; x += v; }
+    if (half) { while (x <= -half) x += half; while (x > 0) x -= half; }
+    t.style.transform = `translateX(${x}px)`; requestAnimationFrame(loop);
+  };
+  m.addEventListener('pointerdown', e => { down = true; lastX = e.clientX; lastT = performance.now(); v = 0; m.classList.add('dragging'); m.setPointerCapture(e.pointerId); });
+  m.addEventListener('pointermove', e => { if (!down) return; const now = performance.now(), dx = e.clientX - lastX; x += dx; v = dx / Math.max(1, now - lastT) * 16; lastX = e.clientX; lastT = now; });
+  const up = () => { if (!down) return; down = false; m.classList.remove('dragging'); };
+  m.addEventListener('pointerup', up); m.addEventListener('pointercancel', up);
+  m.addEventListener('mouseenter', () => hover = true); m.addEventListener('mouseleave', () => { hover = false; up(); });
+  requestAnimationFrame(loop);
+})();
