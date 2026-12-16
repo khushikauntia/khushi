@@ -1850,3 +1850,4 @@ img, svg, video { max-width: 100%; }
 }
 /* about me cards: a bit bigger */
 @media (min-width: 721px) { .dktl { --mh: clamp(110px, 10.4vw, 150px); } }
+@media (min-width: 721px) and (max-width: 1320px) { .hero-figure .says { left: 60%; top: -7%; } }
