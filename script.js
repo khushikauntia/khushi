@@ -283,7 +283,7 @@
     const keys = W.querySelectorAll('.w-key');
     const rank = { x: 1, y: 2, g: 3 };
     const keyState = {};
-    let row = 2, cur = '', over = false;
+    let row = 0, cur = '', over = false;
     const score = (g) => {
       const res = Array(5).fill('x'); const pool = ANSWER.split('');
       for (let i = 0; i < 5; i++) if (g[i] === ANSWER[i]) { res[i] = 'g'; pool[i] = null; }
@@ -292,25 +292,20 @@
     };
     const paintKeys = () => keys.forEach(k => { const s = keyState[k.dataset.k]; k.classList.remove('g', 'y', 'x'); if (s) k.classList.add(s); });
     const rowEl = (r) => board.children[r];
-    const addRow = () => { const d = document.createElement('div'); d.className = 'w-row'; d.innerHTML = '<span class="w-tile"></span>'.repeat(5); board.append(d); };
-    // pre-filled guesses
-    ['CREAM', 'DANCE'].forEach((g, r) => {
-      const s = score(g);
-      [...rowEl(r).children].forEach((t, i) => { t.textContent = g[i]; t.classList.add(s[i]); const p = keyState[g[i]]; if (!p || rank[s[i]] > rank[p]) keyState[g[i]] = s[i]; });
-    });
-    paintKeys();
-    const draw = () => { [...rowEl(row).children].forEach((t, i) => { t.textContent = cur[i] || ''; t.classList.toggle('filled', !!cur[i]); t.classList.toggle('cur', i === cur.length && !over); }); };
-    const say = (a, b) => { msg.innerHTML = `<span>${a}</span>${b ? `<b>${b}</b>` : ''}`; };
+    const addRow = () => {};
+    const draw = () => { [...rowEl(row).children].forEach((t, i) => { t.textContent = cur[i] || ''; t.classList.toggle('filled', !!cur[i]); t.classList.toggle('cur', i === cur.length && !over); }); W.dispatchEvent(new CustomEvent('wtype', { detail: { row, cur } })); };
+    const say = (a, b) => { msg.innerHTML = a ? `<span>${a}</span>${b ? `<b>${b}</b>` : ''}` : ''; };
     const submit = () => {
-      if (cur.length < 5) { const r = rowEl(row); r.classList.remove('shake'); void r.offsetWidth; r.classList.add('shake'); say('Five letters, please.', 'Guess ' + (row + 1) + ' is yours.'); return; }
+      if (cur.length < 5) { const r = rowEl(row); r.classList.remove('shake'); void r.offsetWidth; r.classList.add('shake'); say('Five letters, please.'); return; }
       const s = score(cur); const tiles = [...rowEl(row).children];
+      W.dispatchEvent(new CustomEvent('wscore', { detail: { row, word: cur, s } }));
       tiles.forEach((t, i) => setTimeout(() => { t.classList.remove('filled', 'cur'); t.classList.add(s[i], 'flip'); }, reduce ? 0 : i * 140));
       cur.split('').forEach((ch, i) => { const p = keyState[ch]; if (!p || rank[s[i]] > rank[p]) keyState[ch] = s[i]; });
       setTimeout(() => {
         paintKeys();
         if (cur === ANSWER) { over = true; say(`RAMEN, in ${row + 1}/6.`, row + 1 <= 3 ? 'You tied me. Ramen’s on me.' : 'Coffee’s still on me.'); return; }
         if (row === 5) { over = true; say('It was RAMEN.', 'My lunch, most days.'); return; }
-        row++; cur = ''; addRow(); draw(); say('Not quite.', 'Guess ' + (row + 1) + ' is yours.');
+        row++; cur = ''; addRow(); draw(); say('');
       }, reduce ? 0 : 760);
     };
     const press = (k) => {
@@ -407,7 +402,7 @@ document.querySelectorAll('.bleed').forEach(el => {
 
 /* off the clock: tick the weekend list one by one */
 (() => {
-  const note = document.querySelector('.wk-note');
+  const note = document.querySelector('.wk-note:not(.wk-chat)');
   if (!note || matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
   document.body.classList.add('js-weekend');
   const items = [...note.querySelectorAll('.wk-list li')];
@@ -441,7 +436,7 @@ document.querySelectorAll('.bleed').forEach(el => {
 
 /* cover: the wordle squares in "after hours" take you to the game */
 (() => {
-  const sq = document.querySelector('.swap[data-w="Wordle"]'), game = document.querySelector('.off-game');
+  const sq = document.querySelector('.swap[data-w="Wordle"]'), game = document.querySelector('.nyt-game');
   if (!sq || !game) return;
   sq.setAttribute('title', 'play my wordle');
   sq.addEventListener('click', () => { if (!sq.classList.contains('done')) return; game.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => document.querySelector('.wordle')?.focus({ preventScroll: true }), 700); });
@@ -452,7 +447,7 @@ document.querySelectorAll('.bleed').forEach(el => {
 /* visual play: one big in colour, the rest small and grey; the next one swaps in every few seconds */
 (() => {
   const vp = document.querySelector('.vplay'); if (!vp) return;
-  const tiles = [...vp.querySelectorAll('.vt')], DUR = 3800;
+  const tiles = [...vp.querySelectorAll('.vt')], DUR = 4000;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let cur = 0, timer = null, hold = false;
   const apply = n => {
@@ -469,6 +464,168 @@ document.querySelectorAll('.bleed').forEach(el => {
     t.addEventListener('mouseenter', () => { if (t.classList.contains('big')) { hold = true; vp.classList.add('paused'); } });
     t.addEventListener('mouseleave', () => { if (hold) { hold = false; vp.classList.remove('paused'); apply(cur); run(); } });
   });
+  cur = 3; apply(3); /* webinar decks first */
   if ('IntersectionObserver' in window) new IntersectionObserver((es, io) => es.forEach(e => { if (e.isIntersecting) { io.disconnect(); run(); } }), { threshold: .35 }).observe(vp);
   else run();
+})();
+
+/* phone only: the weekend note sits after "my camera roll"; on wider screens it stays beside the wordle */
+(() => {
+  const note = document.querySelector('.wk-note'), slot = document.querySelector('.wk-slot .wrap'), home = document.querySelector('.off-desk');
+  if (!note || !slot || !home) return;
+  const mq = matchMedia('(max-width: 720px)');
+  const place = () => { if (mq.matches) { if (note.parentElement !== slot) slot.appendChild(note); } else if (note.parentElement !== home) home.prepend(note); };
+  place(); mq.addEventListener ? mq.addEventListener('change', place) : mq.addListener(place);
+})();
+
+/* weekend chat: messages pop in one by one when it comes into view */
+(() => {
+  const c = document.querySelector('.wk-chat'); if (!c) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+  document.body.classList.add('js-chat');
+  new IntersectionObserver((es, io) => es.forEach(e => { if (e.isIntersecting) { io.disconnect(); c.classList.add('go'); } }), { threshold: .5 }).observe(c);
+})();
+
+/* weekend.app: the chat plays out message by message, with "typing…" before each reply from bestie */
+(() => {
+  const wa = document.querySelector('.wa'); if (!wa) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+  document.body.classList.add('js-wa');
+  const msgs = [...wa.querySelectorAll('.wa-m')], typing = wa.querySelector('.wa-typing'), feed = wa.querySelector('.wa-feed'), st = wa.querySelector('.wa-st');
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const play = async () => {
+    for (const m of msgs) {
+      if (m.classList.contains('in')) { typing.classList.add('on'); st.textContent = 'bestie is typing…'; feed.appendChild(typing); await wait(1100); typing.classList.remove('on'); st.textContent = 'bestie, you'; }
+      else await wait(650);
+      feed.insertBefore(m, typing); m.classList.add('shown');
+    }
+  };
+  new IntersectionObserver((es, io) => es.forEach(e => { if (e.isIntersecting) { io.disconnect(); play(); } }), { threshold: .45 }).observe(wa);
+})();
+
+/* about timeline: draw the dashed wave through the stops; on phones tap a label to pop its meme */
+(() => {
+  const tl = document.querySelector('.dktl'); if (!tl) return;
+  const svg = tl.querySelector('.dk-wave'), path = svg && svg.querySelector('path'), stops = [...tl.querySelectorAll('.dk')];
+  const draw = () => {
+    if (!svg || innerWidth <= 720) return;
+    const r = tl.getBoundingClientRect(), H = r.height, base = H * .74;
+    const left = -r.left, W = document.documentElement.clientWidth;
+    svg.style.left = left + 'px'; svg.style.width = W + 'px'; svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const pts = stops.map(li => { const ring = li.querySelector('.dk-ring').getBoundingClientRect(); return [ring.left + ring.width / 2, ring.top + ring.height / 2 - r.top]; });
+    const first = [0, base - 18], last = [W, pts[pts.length - 1][1] - 30];
+    const all = [first, ...pts, last];
+    let d = `M${all[0][0]},${all[0][1]}`;
+    for (let i = 0; i < all.length - 1; i++) {
+      const p0 = all[Math.max(0, i - 1)], p1 = all[i], p2 = all[i + 1], p3 = all[Math.min(all.length - 1, i + 2)];
+      const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6], c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+      d += ` C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+    }
+    path.setAttribute('d', d);
+  };
+  draw(); addEventListener('resize', draw); addEventListener('load', draw); if (document.fonts) document.fonts.ready.then(draw);
+  const close = () => stops.forEach(li => { li.classList.remove('open'); li.querySelector('.dk-yr').setAttribute('aria-expanded', 'false'); });
+  stops.forEach(li => {
+    const b = li.querySelector('.dk-yr');
+    b.addEventListener('click', e => { if (innerWidth > 720) return; e.stopPropagation(); const was = li.classList.contains('open'); close(); if (!was) { li.classList.add('open'); b.setAttribute('aria-expanded', 'true'); } });
+  });
+  document.addEventListener('click', e => { if (!e.target.closest('.dk')) close(); });
+})();
+
+/* phone: if the speech bubble would cross the right content edge, move the character (bubble rides along) left instead */
+(() => {
+  const fig = document.querySelector('.hero.has-intro .hero-figure'), wrap = document.querySelector('.hero.has-intro');
+  const says = fig && fig.querySelector('.says');
+  if (!fig || !says) return;
+  const fit = () => {
+    fig.style.left = '';
+    if (innerWidth > 720) return;
+    const edge = wrap.getBoundingClientRect().right - 4;
+    let right = 0; says.querySelectorAll('.bub').forEach(b => right = Math.max(right, b.getBoundingClientRect().right));
+    const over = right - edge;
+    if (over > 0) fig.style.left = (parseFloat(getComputedStyle(fig).left) || 0) - over + 'px';
+  };
+  fit(); addEventListener('resize', fit); addEventListener('load', fit);
+  if (document.fonts) document.fonts.ready.then(fit);
+  setTimeout(fit, 1500);
+})();
+
+/* ramen bowl: every letter found in its right spot drops that topping into the bowl
+   (R nori, A egg, M chashu, E scallion, N naruto). yellows add steam. RAMEN brings the chopsticks. */
+(() => {
+  const bowl = document.querySelector('.og-bowl'), W = document.querySelector('.wordle');
+  if (!bowl || !W) return;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, ANSWER = 'RAMEN';
+  const found = new Set(); let steam = 0;
+  const note = bowl.querySelector('.bw-note');
+  W.addEventListener('wscore', e => {
+    const { word, s } = e.detail;
+    setTimeout(() => {
+      let n = 0;
+      [...word].forEach((ch, i) => {
+        if (s[i] === 'g' && !found.has(i)) {
+          found.add(i);
+          setTimeout(() => { bowl.querySelector('.t' + i).classList.add('on'); const li = bowl.querySelector(`.bw-key li[data-i="${i}"]`); li.classList.add('on'); li.firstChild.textContent = ANSWER[i]; }, reduce ? 0 : n++ * 260);
+        }
+      });
+      steam = Math.min(3, steam + s.filter(x => x === 'y').length);
+      bowl.dataset.steam = Math.max(steam, found.size ? 1 : 0);
+      if (word === ANSWER) { setTimeout(() => { bowl.classList.add('won'); note.textContent = 'lunch is served. it’s on me.'; }, reduce ? 0 : 1500); }
+      else if (found.size) note.textContent = found.size + ' of 5 toppings in. keep going.';
+    }, reduce ? 0 : 760);
+  });
+})();
+
+/* timeline cards: tap to open the note on touch screens */
+document.querySelectorAll('.dktl .dk-ob').forEach(f => f.addEventListener('click', () => { if (matchMedia('(hover: none)').matches) f.classList.toggle('open'); }));
+
+/* phone timeline: the chapter whose label has scrolled past 60% of the screen opens its card; the others fold to
+   just years + label, so their lines get short. the open chapter stays put on screen while the others fold. */
+(() => {
+  const lis = [...document.querySelectorAll('.dktl .dk')]; if (!lis.length) return;
+  const mq = matchMedia('(max-width: 720px)'); let raf = 0, cur = null;
+  const pick = () => {
+    raf = 0;
+    if (!mq.matches) { lis.forEach(li => li.classList.remove('on')); cur = null; return; }
+    let next = null;
+    lis.forEach(li => { if (li.getBoundingClientRect().top <= innerHeight * 0.6) next = li; });
+    if (next === cur) return;
+    const anchor = next || cur, before = anchor.getBoundingClientRect().top;
+    lis.forEach(li => li.classList.toggle('on', li === next));
+    const after = anchor.getBoundingClientRect().top;
+    if (Math.abs(after - before) > 1) scrollBy(0, after - before);
+    cur = next;
+  };
+  const req = () => { if (!raf) raf = requestAnimationFrame(pick); };
+  addEventListener('scroll', req, { passive: true }); addEventListener('resize', req); pick();
+})();
+
+/* pill field around the Wordle: slides in once when the section comes into view */
+(() => {
+  const sec = document.querySelector('.off-games'); if (!sec || !sec.querySelector('.og-bg')) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+  document.body.classList.add('js-og');
+  new IntersectionObserver((es, io) => es.forEach(e => { if (e.isIntersecting) { io.disconnect(); sec.classList.add('og-in'); } }), { threshold: .2 }).observe(sec);
+})();
+
+/* ¡Hola! pills: pop in once (random order), then lean away from the cursor */
+(() => {
+  const h = document.querySelector('.hola'); if (!h) return;
+  const pills = [...h.querySelectorAll('.hp, .hc')];
+  pills.forEach(p => p.style.setProperty('--d', (Math.random() * 900 | 0) + 'ms'));
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+  document.body.classList.add('js-hola');
+  new IntersectionObserver((es, io) => es.forEach(e => { if (e.isIntersecting) { io.disconnect(); h.classList.add('go'); } }), { threshold: .3 }).observe(h);
+  const card = h.closest('.og-pair') || h;
+  if (!matchMedia('(hover: hover)').matches) return;
+  let raf = 0, mx = 0, my = 0;
+  const lean = () => { raf = 0; pills.forEach(p => { const r = p.getBoundingClientRect(), dx = r.left + r.width / 2 - mx, dy = r.top + r.height / 2 - my, d = Math.hypot(dx, dy) || 1, f = Math.max(0, 1 - d / 320) * 28; p.style.transform = `translate(${(dx / d * f).toFixed(1)}px, ${(dy / d * f).toFixed(1)}px)`; }); };
+  card.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; if (!raf) raf = requestAnimationFrame(lean); });
+  card.addEventListener('mouseleave', () => pills.forEach(p => p.style.transform = ''));
+})();
+
+/* Wordle: winning row does a jump wave after it flips */
+(() => {
+  const W = document.querySelector('.wordle'); if (!W) return;
+  W.addEventListener('wscore', e => { if (e.detail.word !== 'RAMEN') return; const row = W.querySelectorAll('.w-row')[e.detail.row]; setTimeout(() => row && row.classList.add('won'), 1500); });
 })();
