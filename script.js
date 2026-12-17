@@ -579,22 +579,29 @@ document.querySelectorAll('.bleed').forEach(el => {
 /* timeline cards: tap to open the note on touch screens */
 document.querySelectorAll('.dktl .dk-ob').forEach(f => f.addEventListener('click', () => { if (matchMedia('(hover: none)').matches) f.classList.toggle('open'); }));
 
-/* phone timeline: the chapter whose label has scrolled past 60% of the screen opens its card; the others fold to
-   just years + label, so their lines get short. the open chapter stays put on screen while the others fold. */
+/* phone timeline: a chapter opens once its label passes 60% of the screen and folds away once it has scrolled
+   off the top. folding/opening above the screen happens instantly with the scroll position corrected, so the page
+   never jumps; anything on screen eases open/closed. */
 (() => {
   const lis = [...document.querySelectorAll('.dktl .dk')]; if (!lis.length) return;
-  const mq = matchMedia('(max-width: 720px)'); let raf = 0, cur = null;
+  const mq = matchMedia('(max-width: 720px)'); let raf = 0;
+  const snap = (li, open) => {
+    const h0 = li.offsetHeight; li.classList.add('snap'); li.classList.toggle('on', open);
+    const h1 = li.offsetHeight; if (h1 !== h0) scrollBy({ top: h1 - h0, behavior: 'instant' });
+    requestAnimationFrame(() => requestAnimationFrame(() => li.classList.remove('snap')));
+  };
   const pick = () => {
     raf = 0;
-    if (!mq.matches) { lis.forEach(li => li.classList.remove('on')); cur = null; return; }
-    let next = null;
-    lis.forEach(li => { if (li.getBoundingClientRect().top <= innerHeight * 0.6) next = li; });
-    if (next === cur) return;
-    const anchor = next || cur, before = anchor.getBoundingClientRect().top;
-    lis.forEach(li => li.classList.toggle('on', li === next));
-    const after = anchor.getBoundingClientRect().top;
-    if (Math.abs(after - before) > 1) scrollBy(0, after - before);
-    cur = next;
+    if (!mq.matches) { lis.forEach(li => li.classList.remove('on')); return; }
+    const vh = innerHeight;
+    lis.forEach(li => {
+      const r = li.getBoundingClientRect(), on = li.classList.contains('on');
+      if (on) {
+        if (r.top > vh * 0.66) li.classList.remove('on');   // scrolled back up above it: ease closed (only things below move)
+      } else if (r.top < vh * 0.56 && r.top > -20) {
+        li.classList.add('on');                              // label reached the middle: ease open below it
+      }
+    });
   };
   const req = () => { if (!raf) raf = requestAnimationFrame(pick); };
   addEventListener('scroll', req, { passive: true }); addEventListener('resize', req); pick();
@@ -617,11 +624,16 @@ document.querySelectorAll('.dktl .dk-ob').forEach(f => f.addEventListener('click
   document.body.classList.add('js-hola');
   new IntersectionObserver((es, io) => es.forEach(e => { if (e.isIntersecting) { io.disconnect(); h.classList.add('go'); } }), { threshold: .3 }).observe(h);
   const card = h.closest('.og-pair') || h;
-  if (!matchMedia('(hover: hover)').matches) return;
   let raf = 0, mx = 0, my = 0;
   const lean = () => { raf = 0; pills.forEach(p => { const r = p.getBoundingClientRect(), dx = r.left + r.width / 2 - mx, dy = r.top + r.height / 2 - my, d = Math.hypot(dx, dy) || 1, f = Math.max(0, 1 - d / 320) * 28; p.style.transform = `translate(${(dx / d * f).toFixed(1)}px, ${(dy / d * f).toFixed(1)}px)`; }); };
   card.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; if (!raf) raf = requestAnimationFrame(lean); });
   card.addEventListener('mouseleave', () => pills.forEach(p => p.style.transform = ''));
+  // phones: a finger sliding over the pills pushes them the same way (page still scrolls normally)
+  let rest = 0;
+  const touch = e => { const t = e.touches[0]; if (!t) return; mx = t.clientX; my = t.clientY; clearTimeout(rest); if (!raf) raf = requestAnimationFrame(lean); };
+  h.addEventListener('touchstart', touch, { passive: true });
+  h.addEventListener('touchmove', touch, { passive: true });
+  h.addEventListener('touchend', () => { rest = setTimeout(() => pills.forEach(p => p.style.transform = ''), 350); }, { passive: true });
 })();
 
 /* Wordle: winning row does a jump wave after it flips */
