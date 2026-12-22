@@ -219,7 +219,7 @@
   }
   addEventListener('pageshow', (e) => { if (e.persisted && !location.hash) restore(); });
 
-  /* ---- résumé: print to PDF (A4 print styles in styles.css) ---- */
+  /* ---- resume: print to PDF (A4 print styles in styles.css) ---- */
   document.querySelectorAll('[data-print]').forEach(b => b.addEventListener('click', () => window.print()));
 
   /* ---- copy email ---- */
@@ -443,7 +443,7 @@ document.querySelectorAll('.bleed').forEach(el => {
 /* visual play: one big in colour, the rest small and grey; the next one swaps in every few seconds */
 (() => {
   const vp = document.querySelector('.vplay'); if (!vp) return;
-  const tiles = [...vp.querySelectorAll('.vt')]; let DUR = 8000;
+  const tiles = [...vp.querySelectorAll('.vt')]; let DUR = 4000;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let cur = 0, timer = null, hold = false;
   const apply = n => {
@@ -457,7 +457,7 @@ document.querySelectorAll('.bleed').forEach(el => {
   const run = () => { clearInterval(timer); if (still) return; vp.classList.add('run'); timer = setInterval(() => { if (!hold) set((cur + 1) % tiles.length); }, DUR); };
   tiles.forEach(t => {
     t.addEventListener('click', () => { if (+t.dataset.i !== cur) { set(+t.dataset.i); run(); } });
-    t.addEventListener('mouseenter', () => { if (t.classList.contains('big')) { hold = true; vp.classList.add('paused'); } else if (matchMedia('(hover: hover)').matches) { set(+t.dataset.i); run(); } });
+    t.addEventListener('mouseenter', () => { if (t.classList.contains('big')) { hold = true; vp.classList.add('paused'); } });
     t.addEventListener('mouseleave', () => { if (hold) { hold = false; vp.classList.remove('paused'); apply(cur); run(); } });
     // keyboard: each tile is a button; Enter/Space brings it forward, and focus pauses the rotation
     const cap = (t.querySelector('.vt-cap') || {}).textContent || 'project';
