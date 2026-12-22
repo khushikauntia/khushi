@@ -358,18 +358,58 @@ document.querySelectorAll('.bleed').forEach(el => {
   addEventListener('resize', tick); tick();
 });
 
-/* hero character: cycle through her poses, one per second */
+/* hero character: plays through her poses once, one a second (squash swap), settles on thumbs up, then reacts to the nav */
 (() => {
   const fig = document.querySelector('.hero-figure');
   if (!fig || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const poses = [...fig.querySelectorAll('img')];
+  const poses = [...fig.querySelectorAll('img:not(.ch-burst)')];
   if (poses.length < 3) return;
   fig.classList.add('cycle');
-  let i = 0; poses[0].classList.add('on');
-  setInterval(() => { poses[i].classList.remove('on'); i = (i + 1) % poses.length; poses[i].classList.add('on'); }, 1000);
+  const letter = p => (p.src.match(/character-([a-h])/) || [])[1];
+  const idx = l => Math.max(0, poses.findIndex(p => letter(p) === l));
+  let i = 0, t = null, back = null, settled = false;
+  const show = n => { n = (n + poses.length) % poses.length; if (n === i && poses[i].classList.contains('on')) return; poses[i].classList.remove('on'); i = n; poses[i].classList.add('on'); };
+  const home = idx('g');
+  poses[home].classList.add('on'); i = home;
+  let steps = 0;
+  t = setInterval(() => { show(i + 1); if (++steps >= poses.length) { clearInterval(t); show(home); settled = true; } }, 1000);
+  const map = ['h', 'f', 'e', 'd', 'h'];
+  document.querySelectorAll('.nav-stickers > a').forEach((a, n) => {
+    a.addEventListener('mouseenter', () => { clearInterval(t); settled = true; clearTimeout(back); show(idx(map[n] || 'g')); });
+    a.addEventListener('mouseleave', () => { clearTimeout(back); back = setTimeout(() => show(home), 500); });
+  });
+  fig.addEventListener('click', () => { clearInterval(t); settled = true; clearTimeout(back); show(i + 1); });
 })();
 
+/* nav stickers: split into separate stickers so each can lift on hover */
+(() => {
+  const nav = document.querySelector('.nav-stickers'); if (!nav) return;
+  const P = { me: [3.049, 9.375, 18.537], resume: [22.195, 9.896, 20.854], play: [44.39, 5.208, 30], work: [44.634, 46.354, 28.902], sayhi: [76.707, 4.167, 22.805] };
+  const wrap = document.createElement('div'); wrap.className = 'nav-parts'; wrap.setAttribute('aria-hidden', 'true');
+  let loaded = 0; const keys = ['me', 'resume', 'play', 'work', 'sayhi'];
+  for (const k of ['me', 'resume', 'play', 'sayhi', 'work']) {
+    const im = document.createElement('img'); im.alt = ''; im.dataset.k = k; im.decoding = 'async';
+    im.style.cssText = `left:${P[k][0]}%;top:${P[k][1]}%;width:${P[k][2]}%`; if (k === 'resume' || k === 'work') im.classList.add('r');
+    im.onload = () => { if (++loaded === 5) nav.classList.add('parts'); };
+    im.src = 'assets/nav-' + k + '.webp?v=' + (k === 'sayhi' ? 'c24f4fc8' : '1'); wrap.append(im);
+  }
+  nav.append(wrap);
+  nav.querySelectorAll(':scope > a').forEach((a, n) => {
+    const part = wrap.querySelector(`[data-k="${keys[n]}"]`); if (!part) return;
+    const up = () => part.classList.add('up'), down = () => part.classList.remove('up');
+    a.addEventListener('mouseenter', up); a.addEventListener('mouseleave', down); a.addEventListener('focus', up); a.addEventListener('blur', down);
+  });
+})();
 
+/* about timeline: the lines draw themselves in when the section arrives (laptop) */
+(() => {
+  const tl = document.querySelector('.dktl'); if (!tl || !tl.querySelector('.dk-ruler')) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+  let n = 0; tl.querySelectorAll('.dk-ruler .seg').forEach(s => s.style.setProperty('--di', n++));
+  n = 0; tl.querySelectorAll('.dk-ruler .lab').forEach(s => s.style.setProperty('--di', n++));
+  document.documentElement.classList.add('js-draw');
+  new IntersectionObserver((es, io) => es.forEach(e => { if (e.isIntersecting) { tl.classList.add('drawn'); io.disconnect(); } }), { threshold: .25 }).observe(tl);
+})();
 
 /* off the clock: each thing i love pops up big over the photos, then settles small in the left corner */
 (() => {
@@ -400,54 +440,10 @@ document.querySelectorAll('.bleed').forEach(el => {
   new IntersectionObserver((es, io) => es.forEach(e => { if (e.isIntersecting) { io.disconnect(); play(); } }), { threshold: .45 }).observe(sec);
 })();
 
-/* off the clock: tick the weekend list one by one */
-(() => {
-  const note = document.querySelector('.wk-note:not(.wk-chat)');
-  if (!note || matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
-  document.body.classList.add('js-weekend');
-  const items = [...note.querySelectorAll('.wk-list li')];
-  new IntersectionObserver((es, io) => es.forEach(e => {
-    if (!e.isIntersecting) return; io.disconnect();
-    items.forEach((li, i) => setTimeout(() => li.classList.add('done'), 500 + i * 650));
-  }), { threshold: .7 }).observe(note);
-})();
-
-/* about: timeline draws down, entries follow */
-(() => {
-  const tl = document.querySelector('.timeline');
-  if (!tl || matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
-  document.body.classList.add('js-tl');
-  tl.querySelectorAll('li').forEach((li, i) => li.style.transitionDelay = (150 + i * 210) + 'ms');
-  new IntersectionObserver((es, io) => es.forEach(e => { if (e.isIntersecting) { tl.classList.add('on'); io.disconnect(); } }), { threshold: .2 }).observe(tl);
-})();
-
-/* about: the timeline opens a year when you hover, tap or tab to it (no autoplay) */
-(() => {
-  const tl = document.querySelector('.tlx'); if (!tl) return;
-  const cols = [...tl.querySelectorAll('.tx')];
-  const open = n => cols.forEach((c, k) => c.classList.toggle('on', k === n));
-  cols.forEach((c, k) => {
-    c.addEventListener('mouseenter', () => { if (matchMedia('(hover: hover)').matches) open(k); });
-    c.addEventListener('click', () => open(k));
-    c.addEventListener('focus', () => open(k));
-    c.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); cols[(k + 1) % cols.length].focus(); } if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); cols[(k - 1 + cols.length) % cols.length].focus(); } });
-  });
-})();
-
-/* cover: the wordle squares in "after hours" take you to the game */
-(() => {
-  const sq = document.querySelector('.swap[data-w="Wordle"]'), game = document.querySelector('.nyt-game');
-  if (!sq || !game) return;
-  sq.setAttribute('title', 'play my wordle');
-  sq.addEventListener('click', () => { if (!sq.classList.contains('done')) return; game.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => document.querySelector('.wordle')?.focus({ preventScroll: true }), 700); });
-})();
-
-
-
 /* visual play: one big in colour, the rest small and grey; the next one swaps in every few seconds */
 (() => {
   const vp = document.querySelector('.vplay'); if (!vp) return;
-  const tiles = [...vp.querySelectorAll('.vt')], DUR = 4000;
+  const tiles = [...vp.querySelectorAll('.vt')]; let DUR = 8000;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let cur = 0, timer = null, hold = false;
   const apply = n => {
@@ -461,46 +457,18 @@ document.querySelectorAll('.bleed').forEach(el => {
   const run = () => { clearInterval(timer); if (still) return; vp.classList.add('run'); timer = setInterval(() => { if (!hold) set((cur + 1) % tiles.length); }, DUR); };
   tiles.forEach(t => {
     t.addEventListener('click', () => { if (+t.dataset.i !== cur) { set(+t.dataset.i); run(); } });
-    t.addEventListener('mouseenter', () => { if (t.classList.contains('big')) { hold = true; vp.classList.add('paused'); } });
+    t.addEventListener('mouseenter', () => { if (t.classList.contains('big')) { hold = true; vp.classList.add('paused'); } else if (matchMedia('(hover: hover)').matches) { set(+t.dataset.i); run(); } });
     t.addEventListener('mouseleave', () => { if (hold) { hold = false; vp.classList.remove('paused'); apply(cur); run(); } });
+    // keyboard: each tile is a button; Enter/Space brings it forward, and focus pauses the rotation
+    const cap = (t.querySelector('.vt-cap') || {}).textContent || 'project';
+    t.tabIndex = 0; t.setAttribute('role', 'button'); t.setAttribute('aria-label', 'Show ' + cap.trim());
+    t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); t.click(); t.focus(); } });
   });
+  vp.addEventListener('focusin', () => { hold = true; vp.classList.add('paused'); });
+  vp.addEventListener('focusout', e => { if (!vp.contains(e.relatedTarget)) { hold = false; vp.classList.remove('paused'); run(); } });
   cur = 3; apply(3); /* webinar decks first */
   if ('IntersectionObserver' in window) new IntersectionObserver((es, io) => es.forEach(e => { if (e.isIntersecting) { io.disconnect(); run(); } }), { threshold: .35 }).observe(vp);
   else run();
-})();
-
-/* phone only: the weekend note sits after "my camera roll"; on wider screens it stays beside the wordle */
-(() => {
-  const note = document.querySelector('.wk-note'), slot = document.querySelector('.wk-slot .wrap'), home = document.querySelector('.off-desk');
-  if (!note || !slot || !home) return;
-  const mq = matchMedia('(max-width: 720px)');
-  const place = () => { if (mq.matches) { if (note.parentElement !== slot) slot.appendChild(note); } else if (note.parentElement !== home) home.prepend(note); };
-  place(); mq.addEventListener ? mq.addEventListener('change', place) : mq.addListener(place);
-})();
-
-/* weekend chat: messages pop in one by one when it comes into view */
-(() => {
-  const c = document.querySelector('.wk-chat'); if (!c) return;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
-  document.body.classList.add('js-chat');
-  new IntersectionObserver((es, io) => es.forEach(e => { if (e.isIntersecting) { io.disconnect(); c.classList.add('go'); } }), { threshold: .5 }).observe(c);
-})();
-
-/* weekend.app: the chat plays out message by message, with "typing…" before each reply from bestie */
-(() => {
-  const wa = document.querySelector('.wa'); if (!wa) return;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
-  document.body.classList.add('js-wa');
-  const msgs = [...wa.querySelectorAll('.wa-m')], typing = wa.querySelector('.wa-typing'), feed = wa.querySelector('.wa-feed'), st = wa.querySelector('.wa-st');
-  const wait = ms => new Promise(r => setTimeout(r, ms));
-  const play = async () => {
-    for (const m of msgs) {
-      if (m.classList.contains('in')) { typing.classList.add('on'); st.textContent = 'bestie is typing…'; feed.appendChild(typing); await wait(1100); typing.classList.remove('on'); st.textContent = 'bestie, you'; }
-      else await wait(650);
-      feed.insertBefore(m, typing); m.classList.add('shown');
-    }
-  };
-  new IntersectionObserver((es, io) => es.forEach(e => { if (e.isIntersecting) { io.disconnect(); play(); } }), { threshold: .45 }).observe(wa);
 })();
 
 /* about timeline: draw the dashed wave through the stops; on phones tap a label to pop its meme */
@@ -550,32 +518,6 @@ document.querySelectorAll('.bleed').forEach(el => {
   setTimeout(fit, 1500);
 })();
 
-/* ramen bowl: every letter found in its right spot drops that topping into the bowl
-   (R nori, A egg, M chashu, E scallion, N naruto). yellows add steam. RAMEN brings the chopsticks. */
-(() => {
-  const bowl = document.querySelector('.og-bowl'), W = document.querySelector('.wordle');
-  if (!bowl || !W) return;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, ANSWER = 'RAMEN';
-  const found = new Set(); let steam = 0;
-  const note = bowl.querySelector('.bw-note');
-  W.addEventListener('wscore', e => {
-    const { word, s } = e.detail;
-    setTimeout(() => {
-      let n = 0;
-      [...word].forEach((ch, i) => {
-        if (s[i] === 'g' && !found.has(i)) {
-          found.add(i);
-          setTimeout(() => { bowl.querySelector('.t' + i).classList.add('on'); const li = bowl.querySelector(`.bw-key li[data-i="${i}"]`); li.classList.add('on'); li.firstChild.textContent = ANSWER[i]; }, reduce ? 0 : n++ * 260);
-        }
-      });
-      steam = Math.min(3, steam + s.filter(x => x === 'y').length);
-      bowl.dataset.steam = Math.max(steam, found.size ? 1 : 0);
-      if (word === ANSWER) { setTimeout(() => { bowl.classList.add('won'); note.textContent = 'lunch is served. it’s on me.'; }, reduce ? 0 : 1500); }
-      else if (found.size) note.textContent = found.size + ' of 5 toppings in. keep going.';
-    }, reduce ? 0 : 760);
-  });
-})();
-
 /* timeline cards: tap to open the note on touch screens */
 document.querySelectorAll('.dktl .dk-ob').forEach(f => f.addEventListener('click', () => { if (matchMedia('(hover: none)').matches) f.classList.toggle('open'); }));
 
@@ -605,14 +547,6 @@ document.querySelectorAll('.dktl .dk-ob').forEach(f => f.addEventListener('click
   };
   const req = () => { if (!raf) raf = requestAnimationFrame(pick); };
   addEventListener('scroll', req, { passive: true }); addEventListener('resize', req); pick();
-})();
-
-/* pill field around the Wordle: slides in once when the section comes into view */
-(() => {
-  const sec = document.querySelector('.off-games'); if (!sec || !sec.querySelector('.og-bg')) return;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
-  document.body.classList.add('js-og');
-  new IntersectionObserver((es, io) => es.forEach(e => { if (e.isIntersecting) { io.disconnect(); sec.classList.add('og-in'); } }), { threshold: .2 }).observe(sec);
 })();
 
 /* ¡Hola! pills: pop in once (random order), then lean away from the cursor */
