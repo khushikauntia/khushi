@@ -1646,9 +1646,9 @@ main:focus { outline: none; }
 /* ===== review pass (Dec 22) ===== */
 /* cover: intro reads at the scale of the character */
 @media (min-width: 1200px) {
-  .hero-copy.intro { width: 600px; }
-  .intro p { font-size: 20.5px; line-height: 1.6; letter-spacing: -0.015em; }
-  .intro p.after { font-size: 16px; line-height: 26px; }
+  .hero-copy.intro { width: 640px; }
+  .intro p { font-size: 18.5px; line-height: 1.6; letter-spacing: -0.01em; }
+  .intro p.after { font-size: 15px; line-height: 24px; }
 }
 /* wordle card: tighter, no dead space */
 @media (min-width: 1101px) {
@@ -1726,3 +1726,7 @@ main:focus { outline: none; }
 .vt.brand.big[data-mx="color"] .mx-gray { opacity: 1; filter: grayscale(1); }
 .vt.brand.big[data-mx="spot"] .mx-dim { opacity: 1; background: rgba(10,14,20,.62); transition: opacity .4s; }
 
+/* hero poses: soft crossfade between poses (faces are aligned, so it reads as one character changing expression) */
+.hero-figure.cycle img:not(.ch-burst) { transition: opacity .28s ease, transform .35s cubic-bezier(.3,1.25,.5,1); transform-origin: 43% 20%; }
+.hero-figure.cycle img:not(.ch-burst):not(.on) { transform: scale(.985); }
+.hero-figure.cycle img.on:not(.ch-burst) { transform: none; }
