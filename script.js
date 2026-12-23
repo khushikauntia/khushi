@@ -401,14 +401,49 @@ document.querySelectorAll('.bleed').forEach(el => {
   });
 })();
 
-/* about timeline: the lines draw themselves in when the section arrives (laptop) */
+/* about timeline (laptop): the section pins while you scroll; each scroll draws the next stretch of line and brings in its meme */
 (() => {
-  const tl = document.querySelector('.dktl'); if (!tl || !tl.querySelector('.dk-ruler')) return;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
-  let n = 0; tl.querySelectorAll('.dk-ruler .seg').forEach(s => s.style.setProperty('--di', n++));
-  n = 0; tl.querySelectorAll('.dk-ruler .lab').forEach(s => s.style.setProperty('--di', n++));
-  document.documentElement.classList.add('js-draw');
-  new IntersectionObserver((es, io) => es.forEach(e => { if (e.isIntersecting) { tl.classList.add('drawn'); io.disconnect(); } }), { threshold: .25 }).observe(tl);
+  const sec = document.getElementById('about'), tl = document.querySelector('.dktl');
+  if (!sec || !tl || !tl.querySelector('.dk-ruler')) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const wide = matchMedia('(min-width: 1025px)');
+  const items = [...tl.querySelectorAll(':scope > li.dk')];
+  const gaps = [...tl.querySelectorAll('.dk-ruler .gap')];
+  const parts = [...tl.querySelectorAll('.dk-ruler .seg, .dk-ruler .lab')];
+  const lines = [...tl.querySelectorAll('.dk-ruler .ln')];
+  const N = items.length, STEP = 0.5;
+  let stage = -1, on = false;
+  const bounds = () => gaps.map(g => { const r = g.getBoundingClientRect(); return r.left + r.width / 2; });
+  const tag = () => { const b = bounds(); parts.forEach(p => { const r = p.getBoundingClientRect(), cx = r.left + r.width / 2; let ch = 0; while (ch < b.length && cx > b[ch]) ch++; p.dataset.ch = ch; }); };
+  const set = s => {
+    if (s === stage) return; stage = s;
+    sec.style.setProperty('--stage', s);
+    items.forEach((li, i) => li.classList.toggle('tl-on', i <= s));
+    parts.forEach(p => p.classList.toggle('tl-on', +p.dataset.ch <= s));
+    const b = bounds();
+    lines.forEach(l => { const r = l.getBoundingClientRect(); const edge = s >= N - 1 ? r.right : b[s]; l.style.clipPath = `inset(-20px ${Math.max(0, r.right - edge)}px -20px 0)`; });
+  };
+  const size = () => {
+    if (!wide.matches) { off(); return; }
+    on = true; document.documentElement.classList.add('tl-scrolly');
+    const inner = sec.querySelector('.wrap');
+    sec.style.height = ''; const h = inner.offsetHeight;
+    sec.style.setProperty('--pin-top', Math.max(72, (innerHeight - h) / 2) + 'px');
+    sec.style.height = (h + N * STEP * innerHeight + 120) + "px";
+    tag(); stage = -1; tick();
+  };
+  const off = () => { on = false; document.documentElement.classList.remove('tl-scrolly'); sec.style.height = ''; lines.forEach(l => l.style.clipPath = ''); items.forEach(li => li.classList.remove('tl-on')); parts.forEach(p => p.classList.remove('tl-on')); };
+  const tick = () => {
+    if (!on) return;
+    const r = sec.getBoundingClientRect(), top = parseFloat(getComputedStyle(sec).getPropertyValue('--pin-top')) || 80;
+    const travelled = top - r.top + 60;
+    set(Math.max(0, Math.min(N - 1, Math.floor(travelled / (STEP * innerHeight)))));
+  };
+  let raf = 0;
+  addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; tick(); }); }, { passive: true });
+  addEventListener('resize', size); wide.addEventListener('change', size);
+  if (document.fonts) document.fonts.ready.then(size);
+  addEventListener('load', size); size();
 })();
 
 /* off the clock: each thing i love pops up big over the photos, then settles small in the left corner */
@@ -445,7 +480,7 @@ document.querySelectorAll('.bleed').forEach(el => {
   const vp = document.querySelector('.vplay'); if (!vp) return;
   const tiles = [...vp.querySelectorAll('.vt')]; let DUR = 4000;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let cur = 0, timer = null, hold = false;
+  let cur = 0, timer = null, hold = false, picked = false; /* once someone picks a tile, it stays */
   const apply = n => {
     tiles.forEach(t => t.classList.toggle('big', +t.dataset.i === n));
     const big = tiles.find(t => +t.dataset.i === n);
@@ -453,10 +488,27 @@ document.querySelectorAll('.bleed').forEach(el => {
     tiles.filter(t => t !== big).sort((a, b) => ((+a.dataset.i - n + 4) % 4) - ((+b.dataset.i - n + 4) % 4)).forEach(t => vp.append(t));
     const r = big.querySelector('.prg'); if (r) { r.style.animation = 'none'; r.offsetWidth; r.style.animation = ''; }
   };
-  const set = n => { cur = n; if (document.startViewTransition && !still) document.startViewTransition(() => apply(n)); else apply(n); };
-  const run = () => { clearInterval(timer); if (still) return; vp.classList.add('run'); timer = setInterval(() => { if (!hold) set((cur + 1) % tiles.length); }, DUR); };
+  const set = n => {
+    cur = n; if (still) { apply(n); return; }
+    const before = new Map(tiles.map(t => [t, t.getBoundingClientRect()]));
+    apply(n);
+    tiles.forEach(t => {
+      const a = before.get(t), b = t.getBoundingClientRect(); if (!a.width || !b.width) return;
+      if (Math.abs(a.left - b.left) + Math.abs(a.top - b.top) + Math.abs(a.width - b.width) < 1) return;
+      const s = Math.max(a.width / b.width, a.height / b.height);
+      const iw = (b.width - a.width / s) / 2, ih = (b.height - a.height / s) / 2;
+      const dx = a.left - b.left - s * iw, dy = a.top - b.top - s * ih;
+      t.style.zIndex = t.classList.contains('big') ? 3 : 2;
+      t.animate([
+        { transformOrigin: '0 0', transform: `translate3d(${dx}px,${dy}px,0) scale(${s})`, clipPath: `inset(${ih}px ${iw}px round ${6 / s}px)` },
+        { transformOrigin: '0 0', transform: 'translate3d(0,0,0) scale(1)', clipPath: 'inset(0px 0px round 6px)' }
+      ], { duration: 700, easing: 'cubic-bezier(.22,1,.36,1)' }).onfinish = () => { t.style.zIndex = ''; };
+    });
+  };
+
+  const run = () => { clearInterval(timer); if (still || picked) { vp.classList.remove('run'); return; } vp.classList.add('run'); timer = setInterval(() => { if (!hold) set((cur + 1) % tiles.length); }, DUR); };
   tiles.forEach(t => {
-    t.addEventListener('click', () => { if (+t.dataset.i !== cur) { set(+t.dataset.i); run(); } });
+    t.addEventListener('click', () => { picked = true; clearInterval(timer); vp.classList.remove('run'); if (+t.dataset.i !== cur) set(+t.dataset.i); });
     t.addEventListener('mouseenter', () => { if (t.classList.contains('big')) { hold = true; vp.classList.add('paused'); } });
     t.addEventListener('mouseleave', () => { if (hold) { hold = false; vp.classList.remove('paused'); apply(cur); run(); } });
     // keyboard: each tile is a button; Enter/Space brings it forward, and focus pauses the rotation
@@ -594,4 +646,43 @@ document.querySelectorAll('.dktl .dk-ob').forEach(f => f.addEventListener('click
   m.addEventListener('pointerup', up); m.addEventListener('pointercancel', up);
   m.addEventListener('mouseenter', () => hover = true); m.addEventListener('mouseleave', () => { hover = false; up(); });
   requestAnimationFrame(loop);
+})();
+
+/* tile illustrations and merch notes: when the tile takes the big spot, its pieces appear one by one */
+(() => {
+  for (const [sel, item] of [['.vt.illos', '.drop']]) (() => {
+  const tile = document.querySelector(sel); if (!tile) return;
+  const drops = [...tile.querySelectorAll(item)].sort((a, b) => a.style.getPropertyValue('--k') - b.style.getPropertyValue('--k'));
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let timers = [], was = false;
+  const run = () => {
+    timers.forEach(clearTimeout); timers = [];
+    drops.forEach(d => d.classList.add('off'));
+    drops.forEach((d, i) => timers.push(setTimeout(() => d.classList.remove('off'), 450 + i * 450)));
+  };
+  new MutationObserver(() => { const big = tile.classList.contains('big'); if (big && !was) run(); if (!big) { timers.forEach(clearTimeout); drops.forEach(d => d.classList.remove('off')); } was = big; }).observe(tile, { attributes: true, attributeFilter: ['class'] });
+})();
+})();
+
+/* merch: once the photo is big, it walks through the kit piece by piece */
+(() => {
+  const tile = document.querySelector('.vt.brand'); if (!tile) return;
+  const img = tile.querySelector('.vt-img'), gray = tile.querySelector('.mx-gray'), dim = tile.querySelector('.mx-dim');
+  if (!tile.dataset.mx) tile.dataset.mx = 'tour';
+  const items = [[40,15,22],[35,40,17],[20,64,19],[46,74,13],[70,60,25]];
+  let timers = [], was = false;
+  const clear = () => { timers.forEach(clearTimeout); timers = []; img.style.transform = ''; [gray, dim].forEach(el => { el.style.maskImage = el.style.webkitMaskImage = ''; }); };
+  const holes = (list, r0) => list.map(([x, y, r]) => `radial-gradient(circle at ${x}% ${y}%, transparent ${r * r0}%, #000 ${r * r0 + 6}%)`).join(',');
+  const setMask = (el, list, r0 = 1) => { const m = list.length ? holes(list, r0) : 'linear-gradient(#000,#000)'; el.style.maskImage = el.style.webkitMaskImage = m; el.style.maskComposite = 'intersect'; el.style.webkitMaskComposite = 'source-in'; };
+  const run = () => {
+    clear(); const mode = tile.dataset.mx, step = 650;
+    if (mode === 'color') { setMask(gray, []); items.forEach((_, i) => timers.push(setTimeout(() => setMask(gray, items.slice(0, i + 1)), 400 + i * step))); }
+    if (mode === 'spot') { setMask(dim, [items[0]]); items.forEach((it, i) => timers.push(setTimeout(() => setMask(dim, [it]), 300 + i * 800))); timers.push(setTimeout(() => { dim.style.maskImage = dim.style.webkitMaskImage = 'radial-gradient(circle, transparent 200%, #000 210%)'; }, 300 + items.length * 800)); }
+    if (mode === 'tour') {
+      const zoom = (x, y, z) => { const w = img.offsetWidth, h = img.offsetHeight, tw = tile.clientWidth, th = tile.clientHeight; const tx = tw / 2 - (x / 100) * w * z, ty = th / 2 - (y / 100) * h * z; img.style.transform = `translate(${Math.min(0, Math.max(tw - w * z, tx))}px, ${Math.min(0, Math.max(th - h * z, ty))}px) scale(${z})`; };
+      items.forEach(([x, y], i) => timers.push(setTimeout(() => zoom(x, y, 1.7), 200 + i * 1100)));
+      timers.push(setTimeout(() => { img.style.transform = ''; }, 200 + items.length * 1100));
+    }
+  };
+  new MutationObserver(() => { const big = tile.classList.contains('big'); if (big && !was) run(); if (!big) clear(); was = big; }).observe(tile, { attributes: true, attributeFilter: ['class'] });
 })();
