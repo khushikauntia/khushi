@@ -686,3 +686,69 @@ document.querySelectorAll('.dktl .dk-ob').forEach(f => f.addEventListener('click
   };
   new MutationObserver(() => { const big = tile.classList.contains('big'); if (big && !was) run(); if (!big) clear(); was = big; }).observe(tile, { attributes: true, attributeFilter: ['class'] });
 })();
+
+/* hero: when the character stands beside the intro, she is sized to the text block (head a little above the first line) and her feet sit on the last line */
+(() => {
+  const fig = document.querySelector('.hero-figure'), copy = document.querySelector('.hero-copy'); if (!fig || !copy) return;
+  const FEET = 822 / 875; const HEADROOM = () => innerWidth >= 1300 ? 272 : 44;   /* full-screen laptop: she stands a bit taller */
+  let busy = false;
+  const fit = () => {
+    if (busy) return; busy = true;
+    fig.style.translate = ''; fig.style.width = '';
+    const img = fig.querySelector('img:not(.ch-burst)'), ps = copy.querySelectorAll('p');
+    if (img && ps.length) {
+      let f = img.getBoundingClientRect(); const c = copy.getBoundingClientRect();
+      if (f.height && f.right <= c.left + 10) {             /* side by side (not the phone layout) */
+        const first = ps[0].getBoundingClientRect(), last = ps[ps.length - 1].getBoundingClientRect();
+        const visible = (last.bottom - first.top) + HEADROOM();          /* head-to-feet height we want */
+        const w = Math.round(visible / FEET * 649 / 875);
+        const base = f.width, cx = f.left + base / 2, limit = c.left - 24;   /* never grow into the text */
+        const nw = Math.max(200, Math.min(w, base * (innerWidth >= 1300 ? 1.11 : 1.25), limit - 16));
+        let dx = 0;
+        if (Math.abs(nw - base) > 2) {
+          fig.style.width = nw + 'px'; dx = Math.round((base - nw) / 2);
+          const over = (cx + nw / 2) - limit; if (over > 0) dx -= Math.ceil(over);        /* grow towards the left edge instead */
+          const left = f.left + dx; if (left < 16) dx += Math.ceil(16 - left);
+          f = img.getBoundingClientRect();
+        }
+        const l2 = ps[ps.length - 1].getBoundingClientRect();
+        const dy = Math.round(l2.bottom - 4 + (innerWidth >= 1300 ? 20 : 0) - (f.top + f.height * FEET));
+        if (Math.abs(dy) > 2 || dx) fig.style.translate = `${dx}px ${dy}px`;
+      }
+    }
+    requestAnimationFrame(() => { busy = false; });
+  };
+  addEventListener("load", fit); addEventListener("resize", fit); if (document.fonts) document.fonts.ready.then(fit); setTimeout(fit, 300);
+  if (window.ResizeObserver) new ResizeObserver(() => fit()).observe(copy);
+})();
+
+/* footer (laptop): she stands on the very bottom of the page and her head rises over the wave above the footer */
+(() => {
+  const ch = document.querySelector('.fs-namaste'), foot = ch && ch.closest('footer'), sign = ch && ch.closest('.fsign'); if (!ch || !foot || !sign) return;
+  const RISE = 241, FEET = 822 / 875;
+  const fit = () => {
+    ch.classList.remove('fs-abs'); ch.style.width = ch.style.left = ch.style.bottom = ch.style.height = '';
+    if (innerWidth < 901) return;
+    ch.classList.add('fs-abs');
+    const fr = foot.getBoundingClientRect(), sr = sign.getBoundingClientRect(); if (!fr.height) return;
+    const h = 0.95 * (fr.height + RISE) / FEET, w = h * 649 / 875;   /* 5% smaller than full height */
+    ch.style.width = Math.round(w) + 'px';
+    ch.style.left = Math.round(sr.left - fr.left + 145 - w * 272 / 649) + 'px';     /* her centre stays over the first column */
+    ch.style.bottom = '0px'; ch.style.height = Math.round(h * FEET) + 'px';   /* cut off the empty space under her feet so nothing hangs below the page */
+  };
+  addEventListener('load', fit); addEventListener('resize', fit); setTimeout(fit, 400);
+  if (window.ResizeObserver) new ResizeObserver(() => fit()).observe(sign);
+})();
+
+/* footer: she bows twice with her namaste when the footer first comes into view, then rests; hovering over her makes her bow again */
+(() => {
+  const ch = document.querySelector('.fs-namaste'); if (!ch) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const bow = () => { ch.classList.remove('bowing'); void ch.offsetWidth; ch.classList.add('bowing'); };   /* bows twice, then rests */
+  const top = ch.querySelector('img.pose-bow');
+  if (top) top.addEventListener('animationend', () => ch.classList.remove('bowing'));
+  let seen = false;
+  new IntersectionObserver(es => { if (es[0].isIntersecting && !seen) { seen = true; bow(); } }, { threshold: .4 }).observe(ch.closest('footer') || ch);
+  const hit = document.createElement('span'); hit.className = 'bow-hit'; hit.setAttribute('aria-hidden', 'true'); ch.append(hit);   /* only her body, not the empty corners of the picture */
+  hit.addEventListener('pointerenter', () => { if (!ch.classList.contains('bowing')) bow(); });
+})();

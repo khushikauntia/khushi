@@ -1730,3 +1730,103 @@ main:focus { outline: none; }
 .hero-figure.cycle img:not(.ch-burst) { transition: opacity .28s ease, transform .35s cubic-bezier(.3,1.25,.5,1); transform-origin: 43% 20%; }
 .hero-figure.cycle img:not(.ch-burst):not(.on) { transform: scale(.985); }
 .hero-figure.cycle img.on:not(.ch-burst) { transform: none; }
+/* laptop: the bigger-head character reads larger, so she sits a little smaller and lower, keeping the speech bubble on screen */
+@media (min-width: 1101px) {
+  .hero-figure { width: 370px; top: 112px; left: calc(max(-20px, calc(576px - 50vw)) + 9px); }
+}
+/* tablet / small laptop: the bubble wraps so it stays over the character, not the text */
+@media (min-width: 721px) and (max-width: 1100px) {
+  .hero-figure .says { left: 62%; }
+  .hero-figure .says .bub { white-space: normal; width: max-content; max-width: 132px; font-size: 14px; line-height: 18px; padding: 7px 12px 8px; }
+}
+/* laptop and up: the cover fills the first screen, so Work only shows once you scroll */
+@media (min-width: 721px) {
+  #main > section.gutter:first-child { min-height: calc(100svh - var(--hero-top, 132px)); display: grid; align-content: center; }
+  #main > section.gutter:first-child > .wrap { width: 100%; }
+}
+/* footer: she says bye with joined hands, with a handwritten greeting */
+.fs-namaste { position: relative; }
+.fs-namaste img { width: 100%; height: auto; display: block; }
+.fs-namaste .fs-hi { position: absolute; right: 74%; top: 6%; font: 400 26px/1 'Nanum Pen Script', cursive; color: #3c4687; white-space: nowrap; rotate: -6deg; background: #fff; padding: 2px 10px 5px; border-radius: 2px; box-shadow: 0 2px 6px rgba(0,0,0,.12); }
+@media (max-width: 900px) { .fs-namaste .fs-hi { font-size: 20px; left: auto; right: 18%; top: -16%; rotate: -4deg; } }
+@media (min-width: 901px) and (max-width: 1279px) { .fs-namaste .fs-hi { right: auto; left: 64%; top: 8%; font-size: 22px; } }
+/* footer: copyright on the right; on laptop she stands on the bottom edge of the page */
+.fs-bot p { text-align: right; }
+@media (min-width: 901px) {
+  .fsign .fs-ch.fs-namaste { position: relative; z-index: 2; translate: 0 var(--feet-drop, 64px); }
+}
+/* footer character a little bigger */
+@media (min-width: 901px) {
+  .fsign { grid-template-columns: 225px 1fr auto !important; }
+  .fsign .fs-ch.fs-namaste { width: 225px; }
+}
+@media (max-width: 900px) { .fsign .fs-ch.fs-namaste { width: 152px; } }
+@media (max-width: 900px) { .fs-namaste .fs-hi { top: -4%; right: 8%; } }
+/* footer: bigger character, slightly smaller headline to make room */
+@media (min-width: 901px) {
+  .fsign { grid-template-columns: 290px 1fr auto !important; }
+  .fsign .fs-ch.fs-namaste { width: 290px; }
+  .fsign h2 { font-size: clamp(32px, 3.1vw, 44px) !important; }
+}
+@media (max-width: 900px) { .fsign .fs-ch.fs-namaste { width: 175px; } }
+@media (max-width: 900px) { .fs-namaste .fs-hi { font-size: 17px; right: -2%; top: 2%; padding: 1px 7px 3px; } }
+@media (max-width: 900px) { .fs-namaste .fs-hi { right: 6%; top: -9%; rotate: -4deg; } }
+@media (max-width: 900px) { .fs-namaste .fs-hi { right: 14%; } }
+@media (max-width: 385px) { .fs-namaste .fs-hi { top: -15%; } }
+/* footer: no rule above the copyright; on laptop she overlaps the wave above */
+.fs-bot { border-top: 0 !important; }
+@media (min-width: 901px) {
+  footer.footer, footer { overflow-x: clip !important; overflow-y: visible !important; }
+  .fsign .fs-ch.fs-namaste img { width: 100%; }
+}
+@media (min-width: 901px) {
+  .fsign::before { content: ""; grid-column: 1; grid-row: 1; }
+  .fsign .fs-ch.fs-namaste.fs-abs { position: absolute; translate: none; z-index: 2; margin: 0; max-width: none; }
+  .fsign .fs-mid { grid-column: 2; }
+  .fsign .fs-side { grid-column: 3; }
+}
+@media (min-width: 901px) { .fsign { min-height: 340px; align-items: center; } }
+@media (min-width: 901px) {
+  .ripple.end { margin-top: 107px !important; }
+  .fsign { min-height: 305px; }
+}
+@media (min-width: 901px) {
+  .ripple.end { margin-top: 192px !important; }
+  .fsign { min-height: 220px; }
+}
+@media (min-width: 901px) { .ripple.end { margin-top: 217px !important; } .fsign { min-height: 195px; } }
+@media (min-width: 901px) { .fsign .fs-ch.fs-namaste.fs-abs { overflow: visible; } .fsign .fs-ch.fs-namaste.fs-abs img { display: block; height: 100% !important; object-fit: cover; object-position: top; } }
+/* footer layout D (laptop): headline on one line, links + thanks in one row under it */
+@media (min-width: 901px) {
+  .fsign { grid-template-columns: 290px 1fr !important; grid-template-rows: auto auto; align-content: center; row-gap: 14px; min-height: 0 !important; padding: 30px 0 34px; }
+  .fsign .fs-mid { grid-column: 2; grid-row: 1; margin-left: 0 !important; }
+  .fsign .fs-side { grid-column: 2; grid-row: 2; display: flex !important; flex-direction: row !important; align-items: center !important; gap: 22px; justify-self: start; text-align: left !important; }
+  .fsign .fs-side .foot-bar { justify-content: flex-start !important; padding: 0 !important; }
+  .fsign .fs-side .foot-bar { margin: 0 !important; }
+  .fsign .fs-side .hand { margin: 0 !important; }
+  .fsign h2 { font-size: clamp(30px, 2.8vw, 40px) !important; white-space: nowrap; }
+  .fsign h2 br { display: none; }
+  .fs-namaste .fs-hi { right: auto !important; left: 72% !important; top: 30% !important; rotate: -4deg; }
+}
+.ripple.end { overflow: clip; }
+@media (max-width: 900px) { .fsign { padding-bottom: 84px; } }
+
+/* footer: namaste bow, done with a real bowing pose that fades in and out */
+.fs-namaste img.pose-bow { position: absolute; left: 0; top: 0; width: 100%; opacity: 0; }
+.fs-namaste.fs-abs img.pose-bow { height: 100% !important; object-fit: cover; object-position: top; }
+.fs-namaste.bowing img:not(.pose-bow) { animation: pose-up 3.4s ease-in-out 2 .3s; }
+.fs-namaste.bowing img.pose-bow { animation: pose-bow 3.4s ease-in-out 2 .3s; }
+@keyframes pose-bow { 0%, 10%, 62%, 100% { opacity: 0; } 13%, 59% { opacity: 1; } }
+@keyframes pose-up { 0%, 10%, 62%, 100% { opacity: 1; } 13%, 59% { opacity: 0; } }
+.fs-namaste .fs-hi { font-size: 34px !important; padding: 3px 12px 6px !important; }
+@media (max-width: 900px) { .fs-namaste .fs-hi { font-size: 22px !important; padding: 2px 8px 4px !important; } }
+/* footer icons: identical lift on hover for LinkedIn and mail */
+.foot-bar .soc { overflow: visible !important; border-radius: 10px; transition: transform .25s cubic-bezier(.3,1.5,.5,1), filter .25s; }
+.foot-bar .soc:hover, .foot-bar .soc:focus-visible { transform: translateY(-5px) rotate(-3deg) !important; filter: drop-shadow(0 6px 8px rgba(0,0,0,.12)); }
+/* phone: greeting sits higher above her head */
+@media (max-width: 900px) { .fs-namaste .fs-hi { top: -24% !important; } }
+@media (max-width: 385px) { .fs-namaste .fs-hi { top: -26% !important; } }
+.fs-namaste, .fs-namaste img { pointer-events: none; }
+.fs-namaste .bow-hit { position: absolute; left: 30%; width: 34%; top: 0; bottom: 0; pointer-events: auto; }
+@media (max-width: 900px) { .fs-namaste .fs-hi { top: -12% !important; } }
+@media (max-width: 385px) { .fs-namaste .fs-hi { top: -15% !important; } }
